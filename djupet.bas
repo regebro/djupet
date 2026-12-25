@@ -1,476 +1,549 @@
 10 REM DJUPET ROUGELIKE F|R ABC80
 20 PRINT "Startar..."
 30 RANDOMIZE
-40 H=99:X=1:U=0:V=0:Z=0:Q=1
-50 GOSUB 1000
-60 GOSUB 2000
-70 GOSUB 3300
-80 GOSUB 3000
-90 GOSUB 4000
-100 GOSUB 5500
-110 GOSUB 5000
+40 REM H = Health (0-99), X = Experience, V = Poison status
+45 REM Z = Gold, Q = Quest level (1-10)
+40 H=99:X=1:U=0:V=0:Z=0:Q=1: REM U reserved for future, V = poison damage counter
+50 GOSUB 1000: REM Create random dungeon level
+60 GOSUB 2000: REM Draw the dungeon rooms and corridors
+70 GOSUB 3300: REM Clear hidden inventory storage
+80 GOSUB 3000: REM Draw status panel on right side
+90 GOSUB 4000: REM Place random items throughout rooms
+100 GOSUB 5500: REM Create 3 random monsters
+110 GOSUB 5000: REM Main game loop (player movement & combat)
 120 END
 
-1000 REM SKAPA EN SLUMPM[SSIG NIV] med N% RUM
-1010 N%=6
+1000 REM === DUNGEON GENERATION SUBROUTINE ===
+1010 N%=6: REM Create 6 rooms per level
+1015 REM Initialize arrays on first call:
 1020 IF D%=0 THEN DIM P%(N%),Q%(N%),U%(N%),V%(N%),Z%(N%,N%):D%=1
-1030 FOR A%=1 TO N%
-1040 FOR B%=1 TO N%
-1050 Z%(A%,B%)=0
+1025 REM P%(K) = room K's X position, Q%(K) = room K's Y position
+1030 REM U%(K) = room K's width, V%(K) = room K's height
+1035 REM Z%(A%,B%) = 1 if rooms A% and B% are connected, 0 otherwise
+1040 FOR A%=1 TO N%
+1045 FOR B%=1 TO N%
+1050 Z%(A%,B%)=0: REM Clear all connections
 1060 NEXT B%
 1070 NEXT A%
-1080 U%(1)=6+INT(RND(1)*6)
-1090 V%(1)=5+INT(RND(1)*5)
-1100 P%(1)=2+INT(RND(1)*(30-U%(1)))
-1110 Q%(1)=2+INT(RND(1)*(23-V%(1)))
-1120 FOR K%=2 TO N%
-1130 L%=0
-1140 FOR D%=1 TO 200
-1150 B%=1+INT(RND(1)*(K%-1))
-1160 U%(K%)=6+INT(RND(1)*6)
-1170 V%(K%)=5+INT(RND(1)*5)
-1180 C%=1+INT(RND(1)*4)
-1190 IF C%=1 THEN X%=P%(B%)+U%(B%)-1:Y%=Q%(B%)-V%(K%)+2+INT(RND(1)*(V%(B%)+V%(K%)-3))
-1200 IF C%=2 THEN X%=P%(B%)-U%(K%)+1:Y%=Q%(B%)-V%(K%)+2+INT(RND(1)*(V%(B%)+V%(K%)-3))
-1210 IF C%=3 THEN X%=P%(B%)-U%(K%)+2+INT(RND(1)*(U%(B%)+U%(K%)-3)):Y%=Q%(B%)+V%(B%)-1
-1220 IF C%=4 THEN X%=P%(B%)-U%(K%)+2+INT(RND(1)*(U%(B%)+U%(K%)-3)):Y%=Q%(B%)-V%(K%)+1
-1230 IF (X%<2) OR (Y%<2) OR (X%+U%(K%)-1>30) OR (Y%+V%(K%)-1>23) THEN 1400
-1240 IF (C%=1) OR (C%=2) THEN F%=Q%(B%)+1:G%=Q%(B%)+V%(B%)-2:H%=Y%+1:I%=Y%+V%(K%)-2
-1250 IF (C%=3) OR (C%=4) THEN F%=P%(B%)+1:G%=P%(B%)+U%(B%)-2:H%=X%+1:I%=X%+U%(K%)-2
-1260 IF F%<H% THEN F%=H%
-1270 IF G%>I% THEN G%=I%
-1280 IF G%-F%+1<3 THEN 1400
-1290 M%=0
-1300 FOR E%=1 TO K%-1
-1310 R%=P%(E%):S%=Q%(E%):T%=R%+U%(E%)-1:O%=S%+V%(E%)-1
-1320 W%=X%+U%(K%)-1:J%=Y%+V%(K%)-1
-1330 IF (X%<T%) AND (W%>R%) AND (Y%<O%) AND (J%>S%) THEN M%=1
+1075 REM Generate first room (always valid)
+1080 U%(1)=6+INT(RND(1)*6): REM Width 6-11
+1090 V%(1)=5+INT(RND(1)*5): REM Height 5-9
+1100 P%(1)=2+INT(RND(1)*(30-U%(1))): REM Random X position within screen
+1110 Q%(1)=2+INT(RND(1)*(23-V%(1))): REM Random Y position within screen
+1120 FOR K%=2 TO N%: REM Place remaining rooms
+1130 L%=0: REM L% flags successful placement
+1140 FOR D%=1 TO 200: REM Try different positions
+1150 B%=1+INT(RND(1)*(K%-1)): REM Pick random existing room to connect to
+1160 U%(K%)=6+INT(RND(1)*6): REM Generate width for new room (6-11)
+1170 V%(K%)=5+INT(RND(1)*5): REM Generate height for new room (5-9)
+1180 C%=1+INT(RND(1)*4): REM Pick random direction (1=right,2=left,3=down,4=up)
+1190 IF C%=1 THEN X%=P%(B%)+U%(B%)-1:Y%=Q%(B%)-V%(K%)+2+INT(RND(1)*(V%(B%)+V%(K%)-3)): REM Position right
+1200 IF C%=2 THEN X%=P%(B%)-U%(K%)+1:Y%=Q%(B%)-V%(K%)+2+INT(RND(1)*(V%(B%)+V%(K%)-3)): REM Position left
+1210 IF C%=3 THEN X%=P%(B%)-U%(K%)+2+INT(RND(1)*(U%(B%)+U%(K%)-3)):Y%=Q%(B%)+V%(B%)-1: REM Position below
+1220 IF C%=4 THEN X%=P%(B%)-U%(K%)+2+INT(RND(1)*(U%(B%)+U%(K%)-3)):Y%=Q%(B%)-V%(K%)+1: REM Position above
+1230 IF (X%<2) OR (Y%<2) OR (X%+U%(K%)-1>30) OR (Y%+V%(K%)-1>23) THEN 1400: REM Check screen bounds
+1240 IF (C%=1) OR (C%=2) THEN F%=Q%(B%)+1:G%=Q%(B%)+V%(B%)-2:H%=Y%+1:I%=Y%+V%(K%)-2: REM Corridor Y range
+1250 IF (C%=3) OR (C%=4) THEN F%=P%(B%)+1:G%=P%(B%)+U%(B%)-2:H%=X%+1:I%=X%+U%(K%)-2: REM Corridor X range
+1260 IF F%<H% THEN F%=H%: REM Clamp overlap start
+1270 IF G%>I% THEN G%=I%: REM Clamp overlap end
+1280 IF G%-F%+1<3 THEN 1400: REM Corridor must be at least 3 wide/tall
+1290 M%=0: REM M% flags collision detected
+1300 FOR E%=1 TO K%-1: REM Check all existing rooms for overlap
+1310 R%=P%(E%):S%=Q%(E%):T%=R%+U%(E%)-1:O%=S%+V%(E%)-1: REM Get existing room bounds
+1320 W%=X%+U%(K%)-1:J%=Y%+V%(K%)-1: REM Get new room bounds
+1330 IF (X%<T%) AND (W%>R%) AND (Y%<O%) AND (J%>S%) THEN M%=1: REM Check rectangle intersection
 1340 NEXT E%
-1350 IF M%=1 THEN 1400
-1360 P%(K%)=X%:Q%(K%)=Y%
-1370 A%=B%:B%=K%:GOSUB 1700
-1380 L%=1
-1390 GOTO 1420
-1400 NEXT D%
-1410 IF L%=0 THEN GOTO 1000
-1420 NEXT K%
-1430 E%=1
-1440 F%=N%
-1450 RETURN
+1350 IF M%=1 THEN 1400: REM Try next position if collision found
+1360 P%(K%)=X%:Q%(K%)=Y%: REM Save valid room position
+1370 A%=B%:B%=K%:GOSUB 1700: REM Create corridor connection between rooms
+1380 L%=1: REM Mark successful placement
+1390 GOTO 1420: REM Move to next room
+1400 NEXT D%: REM End placement attempt loop
+1410 IF L%=0 THEN GOTO 1000: REM If no room placed, regenerate entire dungeon
+1420 NEXT K%: REM Next room to place
+1430 E%=1: REM E% = starting room (player entrance)
+1440 F%=N%: REM F% = final room (exit/goal)
+1450 RETURN: REM Return from dungeon generation
 
-1700 REM SKAPA D|RRAR MELLAN RUM A% OCH B%
-1710 Z%(A%,B%)=1
+1700 REM === CORRIDOR CONNECTION SUBROUTINE ===
+1705 REM Mark corridor between rooms A% and B% in connection matrix
+1710 Z%(A%,B%)=1: REM Bidirectional connection
 1720 Z%(B%,A%)=1
 1730 RETURN
 
-2000 REM RITA NIV] RUM F|R RUM
-2010 PRINT CHR$(12)
-2020 PRINT CUR(23,39);
-2030 FOR K%=1 TO N%
-2040 C%=P%(K%):M%=Q%(K%):W%=U%(K%):H%=V%(K%)
-2050 Y%=M%:GOSUB 2500
-2060 Y%=M%+H%-1:GOSUB 2500
-2070 X%=C%:GOSUB 2700
-2080 X%=C%+W%-1:GOSUB 2700
+2000 REM === RENDER DUNGEON LEVEL ===
+2005 REM Draw all rooms, walls, corridors, player start, and exit
+2010 PRINT CHR$(12): REM Clear screen
+2020 PRINT CUR(23,39);: REM Position cursor off-screen
+2025 REM === Draw room walls ===
+2030 FOR K%=1 TO N%: REM For each room
+2040 C%=P%(K%):M%=Q%(K%):W%=U%(K%):H%=V%(K%): REM Load room position & size
+2050 Y%=M%:GOSUB 2500: REM Draw top wall
+2060 Y%=M%+H%-1:GOSUB 2500: REM Draw bottom wall
+2070 X%=C%:GOSUB 2700: REM Draw left wall
+2080 X%=C%+W%-1:GOSUB 2700: REM Draw right wall
 2090 NEXT K%
-2100 FOR A%=1 TO N%-1
+2095 REM === Draw corridors connecting rooms ===
+2100 FOR A%=1 TO N%-1: REM Compare all room pairs
 2110 FOR B%=A%+1 TO N%
-2120 IF Z%(A%,B%)=0 THEN 2150
-2130 IF (P%(A%)+U%(A%)-1=P%(B%)) OR (P%(B%)+U%(B%)-1=P%(A%)) THEN GOSUB 2300
-2140 IF (Q%(A%)+V%(A%)-1=Q%(B%)) OR (Q%(B%)+V%(B%)-1=Q%(A%)) THEN GOSUB 2400
+2120 IF Z%(A%,B%)=0 THEN 2150: REM Skip if not connected
+2130 IF (P%(A%)+U%(A%)-1=P%(B%)) OR (P%(B%)+U%(B%)-1=P%(A%)) THEN GOSUB 2300: REM Vertical corridor
+2140 IF (Q%(A%)+V%(A%)-1=Q%(B%)) OR (Q%(B%)+V%(B%)-1=Q%(A%)) THEN GOSUB 2400: REM Horizontal corridor
 2150 NEXT B%
 2160 NEXT A%
-2170 X%=P%(E%)+INT(U%(E%)/2):Y%=Q%(E%)+INT(V%(E%)/2)
-2180 O%=Y%-1:I%=INT(O%/8):T%=31744+(I%*40)+((O%-(I%*8))*128)+(X%-1):POKE T%,70
-2190 X%=P%(F%)+INT(U%(F%)/2):Y%=Q%(F%)+INT(V%(F%)/2)
-2200 O%=Y%-1:I%=INT(O%/8):T%=31744+(I%*40)+((O%-(I%*8))*128)+(X%-1):POKE T%,69
+2165 REM === Draw player starting position (@ symbol) ===
+2170 X%=P%(E%)+INT(U%(E%)/2):Y%=Q%(E%)+INT(V%(E%)/2): REM Center of starting room
+2180 O%=Y%-1:I%=INT(O%/8):T%=31744+(I%*40)+((O%-(I%*8))*128)+(X%-1):POKE T%,70: REM Draw 'F' (ASCII 70 = @)
+2185 REM === Draw exit position (E symbol) ===
+2190 X%=P%(F%)+INT(U%(F%)/2):Y%=Q%(F%)+INT(V%(F%)/2): REM Center of final room
+2200 O%=Y%-1:I%=INT(O%/8):T%=31744+(I%*40)+((O%-(I%*8))*128)+(X%-1):POKE T%,69: REM Draw 'E' (ASCII 69 = E)
 2210 RETURN
 
-2300 REM RITA D|RRAR I VERTIKAL V|GG
-2310 IF P%(A%)<P%(B%) THEN X%=P%(B%) ELSE X%=P%(A%)
-2320 J%=Q%(A%)+1:K%=Q%(A%)+V%(A%)-2
-2330 L%=Q%(B%)+1:M%=Q%(B%)+V%(B%)-2
-2340 IF J%<L% THEN J%=L%
-2350 IF K%>M% THEN K%=M%
-2360 IF K%-J%+1<3 THEN RETURN
-2370 Y%=J%+INT((K%-J%)/2)
-2380 GOSUB 2900
+2300 REM === DRAW VERTICAL CORRIDOR ===
+2305 REM Create a vertical corridor with door symbols (+) where rooms connect
+2310 IF P%(A%)<P%(B%) THEN X%=P%(B%) ELSE X%=P%(A%): REM Find X coordinate at room edge
+2320 J%=Q%(A%)+1:K%=Q%(A%)+V%(A%)-2: REM Get Y range of room A%
+2330 L%=Q%(B%)+1:M%=Q%(B%)+V%(B%)-2: REM Get Y range of room B%
+2340 IF J%<L% THEN J%=L%: REM Find overlap start
+2350 IF K%>M% THEN K%=M%: REM Find overlap end
+2360 IF K%-J%+1<3 THEN RETURN: REM Corridor must be at least 3 tall
+2370 Y%=J%+INT((K%-J%)/2): REM Place door in middle of overlap
+2380 GOSUB 2900: REM Draw vertical door symbol (+ in vertical orientation)
 2390 RETURN
 
-2400 REM RITA D|RRAR I H V|GG
-2410 IF Q%(A%)<Q%(B%) THEN Y%=Q%(B%) ELSE Y%=Q%(A%)
-2420 J%=P%(A%)+1:K%=P%(A%)+U%(A%)-2
-2430 L%=P%(B%)+1:M%=P%(B%)+U%(B%)-2
-2440 IF J%<L% THEN J%=L%
-2450 IF K%>M% THEN K%=M%
-2460 IF K%-J%+1<3 THEN RETURN
-2470 X%=J%+INT((K%-J%)/2)
-2480 GOSUB 2800
+2400 REM === DRAW HORIZONTAL CORRIDOR ===
+2405 REM Create a horizontal corridor with door symbols (+) where rooms connect
+2410 IF Q%(A%)<Q%(B%) THEN Y%=Q%(B%) ELSE Y%=Q%(A%): REM Find Y coordinate at room edge
+2420 J%=P%(A%)+1:K%=P%(A%)+U%(A%)-2: REM Get X range of room A%
+2430 L%=P%(B%)+1:M%=P%(B%)+U%(B%)-2: REM Get X range of room B%
+2440 IF J%<L% THEN J%=L%: REM Find overlap start
+2450 IF K%>M% THEN K%=M%: REM Find overlap end
+2460 IF K%-J%+1<3 THEN RETURN: REM Corridor must be at least 3 wide
+2470 X%=J%+INT((K%-J%)/2): REM Place door in middle of overlap
+2480 GOSUB 2800: REM Draw horizontal door symbol (+ in horizontal orientation)
 2490 RETURN
 
-2500 REM RITA HORISONTELL V[GG (X FR]N C%..C%+W%-1 VID Y%)
-2510 R%=Y%-1
-2520 A%=INT(R%/8):B%=R%-(A%*8)
-2530 T%=31744+(A%*40)+(B%*128)+(C%-1)
-2540 POKE T%,43
-2550 FOR I%=1 TO W%-2
-2560 POKE T%+I%,45
+2500 REM === DRAW HORIZONTAL WALL ===
+2505 REM Draw horizontal wall line from X=C% to C%+W%-1 at Y% (top or bottom of room)
+2510 R%=Y%-1: REM Convert to memory offset (memory is 0-indexed)
+2520 A%=INT(R%/8):B%=R%-(A%*8): REM Calculate row and bit offset in screen memory
+2525 REM ABC80 screen memory is at 31744, organized as bitplanes
+2530 T%=31744+(A%*40)+(B%*128)+(C%-1): REM Calculate screen memory address
+2540 POKE T%,43: REM Draw corner (+ char = ASCII 43)
+2550 FOR I%=1 TO W%-2: REM Draw middle of wall
+2560 POKE T%+I%,45: REM Draw horizontal line (- char = ASCII 45)
 2570 NEXT I%
-2580 POKE T%+W%-1,43
+2580 POKE T%+W%-1,43: REM Draw other corner
 2690 RETURN
 
-2700 REM RITA EN VERTIKAL V[GG (Y FR]N M%+1..M%+H%-2 VID X%)
-2710 FOR I%=M%+1 TO M%+H%-2
-2720 R%=I%-1
-2730 A%=INT(R%/8)
-2740 B%=R%-(A%*8)
-2750 T%=31744+(A%*40)+(B%*128)+(X%-1)
-2760 POKE T%,33
+2700 REM === DRAW VERTICAL WALL ===
+2705 REM Draw vertical wall line from Y=M%+1 to M%+H%-2 at X% (left or right of room)
+2710 FOR I%=M%+1 TO M%+H%-2: REM For each Y position in wall
+2720 R%=I%-1: REM Convert to memory offset
+2730 A%=INT(R%/8):B%=R%-(A%*8): REM Calculate row and bit offset
+2740 T%=31744+(A%*40)+(B%*128)+(X%-1): REM Calculate screen memory address
+2760 POKE T%,33: REM Draw vertical bar (! char = ASCII 33)
 2770 NEXT I%
 2780 RETURN
 
-2800 REM RITA HORISONTELL + + VID X%,Y%
-2810 O%=Y%-1
-2820 I%=INT(O%/8)
-2830 T%=31744+(I%*40)+((O%-(I%*8))*128)+(X%-2)
-2840 POKE T%,43
-2850 POKE T%+1,32
-2860 POKE T%+2,43
+2800 REM === DRAW HORIZONTAL DOOR (+ CONNECTOR) ===
+2805 REM Draw +   pattern horizontally (door in horizontal corridor)
+2810 O%=Y%-1: REM Convert to memory offset
+2820 I%=INT(O%/8): REM Calculate row
+2830 T%=31744+(I%*40)+((O%-(I%*8))*128)+(X%-2): REM Start address
+2840 POKE T%,43: REM Draw left corner (+)
+2850 POKE T%+1,32: REM Draw space in middle
+2860 POKE T%+2,43: REM Draw right corner (+)
 2870 RETURN
 
-2900 REM RITA VERTIKAL + + VID X%,Y%
-2910 O%=Y%-2:I%=INT(O%/8)
-2920 T%=31744+(I%*40)+((O%-(I%*8))*128)+(X%-1)
-2930 POKE T%,43
-2940 O%=Y%-1:I%=INT(O%/8)
-2950 T%=31744+(I%*40)+((O%-(I%*8))*128)+(X%-1)
-2960 POKE T%,32
-2970 O%=Y%:I%=INT(O%/8)
-2980 T%=31744+(I%*40)+((O%-(I%*8))*128)+(X%-1)
-2990 POKE T%,43
+2900 REM === DRAW VERTICAL DOOR (+ CONNECTOR) ===
+2905 REM Draw vertical +   pattern (door in vertical corridor)
+2910 O%=Y%-2: REM Calculate top position
+2920 I%=INT(O%/8): REM Calculate row
+2930 T%=31744+(I%*40)+((O%-(I%*8))*128)+(X%-1): REM Top cell address
+2940 POKE T%,43: REM Draw top corner (+)
+2950 O%=Y%-1:I%=INT(O%/8): REM Calculate middle position
+2960 T%=31744+(I%*40)+((O%-(I%*8))*128)+(X%-1): REM Middle cell address
+2970 POKE T%,32: REM Draw space in middle
+2980 O%=Y%:I%=INT(O%/8): REM Calculate bottom position
+2990 T%=31744+(I%*40)+((O%-(I%*8))*128)+(X%-1): REM Bottom cell address
+2992 POKE T%,43: REM Draw bottom corner (+)
 2995 RETURN
 
-3000 REM RITA STATUSPANEL
-3010 FOR Y%=0 TO 23
-3020 PRINT CUR(Y%,30)CHR$(151);
+3000 REM === DRAW STATUS PANEL ===
+3005 REM Draw UI panel on right side of screen showing health, XP, level, inventory
+3010 FOR Y%=0 TO 23: REM Draw right border (vertical line at column 30)
+3020 PRINT CUR(Y%,30)CHR$(151);: REM 151 = right border character
 3030 NEXT Y%
-3040 FOR Y%=62 TO 79
-3050 SETDOT 0,Y%
-3060 SETDOT 71,Y%
+3035 REM Draw graphics border around bottom status area (pixels at Y 62-79)
+3040 FOR Y%=62 TO 79: REM For each row in bottom graphics area
+3050 SETDOT 0,Y%: REM Draw left edge pixel
+3060 SETDOT 71,Y%: REM Draw right edge pixel
 3070 NEXT Y%
-3080 FOR X%=0 TO 71
-3090 SETDOT X%,62
-3100 SETDOT X%,79
+3075 REM Draw top and bottom horizontal lines
+3080 FOR X%=0 TO 71: REM For each column
+3090 SETDOT X%,62: REM Draw top line
+3100 SETDOT X%,79: REM Draw bottom line
 3110 NEXT X%
-3130 PRINT CUR(1,32)"HP"CHR$(135)"  "CHR$(151);
-3140 PRINT CUR(2,32)"XP"CHR$(135)"  "CHR$(151);
-3150 PRINT CUR(3,32)CHR$(135)"$  0"CHR$(151);
-3151 PRINT CUR(4,32)"LV"CHR$(135)"  "CHR$(151);
-3152 PRINT CUR(5,32)"      ";
-3155 GOSUB 3200
-3157 GOSUB 3400
+3115 REM Draw labels for status displays
+3130 PRINT CUR(1,32)"HP"CHR$(135)"  "CHR$(151);: REM HP label
+3140 PRINT CUR(2,32)"XP"CHR$(135)"  "CHR$(151);: REM XP label
+3150 PRINT CUR(3,32)CHR$(135)"$  0"CHR$(151);: REM Gold label
+3151 PRINT CUR(4,32)"LV"CHR$(135)"  "CHR$(151);: REM Level label
+3152 PRINT CUR(5,32)"      ": REM Status line (effects/conditions)
+3155 GOSUB 3200: REM Draw inventory display
+3157 GOSUB 3400: REM Update status values
 3160 RETURN
 
-3200 REM RITA INVENTARIEPANEL (SLOTS 1..0)
-3210 PRINT CUR(8,32)"INV";
-3220 FOR S%=1 TO 10
-3230 R%=8+S%
-3240 IF S%=10 THEN N$="0" ELSE N$=CHR$(48+S%)
-3250 GOSUB 9100:A%=PEEK(T%)
-3260 PRINT CUR(R%,32)CHR$(135)N$": "CHR$(A%);
-3270 PRINT CUR(R%,38)CHR$(151)"j";
+3200 REM === DRAW INVENTORY DISPLAY ===
+3205 REM Display inventory slots 1-10 with item symbols from hidden storage
+3210 PRINT CUR(8,32)"INV": REM Inventory header
+3220 FOR S%=1 TO 10: REM For each inventory slot
+3230 R%=8+S%: REM Calculate display row
+3240 IF S%=10 THEN N$="0" ELSE N$=CHR$(48+S%): REM Slot label (1-9, 0 for 10)
+3250 GOSUB 9100:A%=PEEK(T%): REM Get item character from hidden memory
+3260 PRINT CUR(R%,32)CHR$(135)N$": "CHR$(A%);: REM Display slot and item
+3270 PRINT CUR(R%,38)CHR$(151)"j": REM Right border
 3280 NEXT S%
 3290 RETURN
 
-3300 REM RENSAR DOLD INVENTARIELAGRING
-3310 FOR S%=1 TO 10
-3320 GOSUB 9100
-3330 REM T% PEKAR NU P] DOLD INVENTARIEBYTE
-3340 POKE T%,32
+3300 REM === CLEAR HIDDEN INVENTORY STORAGE ===
+3305 REM Initialize 10 hidden bytes that store inventory items (outside visible screen)
+3310 FOR S%=1 TO 10: REM For each inventory slot
+3320 GOSUB 9100: REM Calculate hidden storage address in T%
+3330 REM T% points to hidden inventory byte (accessible by POKE/PEEK but not visible)
+3340 POKE T%,32: REM Store space (empty slot)
 3350 NEXT S%
 3360 RETURN
 
-3400 REM SKRIV AKTUELL SPELARSTATUS
-3410 IF H>99 THEN H=99
-3420 IF X<1 THEN X=1
-3430 IF X>99 THEN X=99
-3440 IF Q<1 THEN Q=1
-3450 IF Q>10 THEN Q=10
-3460 IF H<1 THEN GOTO 7900
-3470 PRINT CUR(1,34)CHR$(135)H;
-3480 PRINT CUR(1,38)CHR$(151)"j";
-3490 PRINT CUR(2,34)CHR$(135)X;
-3500 PRINT CUR(2,38)CHR$(151)"j";
-3510 PRINT CUR(3,34)"   ";
-3520 PRINT CUR(3,35)Z;
-3530 PRINT CUR(3,38)CHR$(151)"j";
-3540 PRINT CUR(4,34)"  ";
-3550 PRINT CUR(4,34)CHR$(135)Q;
-3560 PRINT CUR(4,38)CHR$(151)"j";
-3570 PRINT CUR(5,32)"      ";
-3580 IF (U=0) AND (V=0) THEN RETURN
-3590 IF (U<>0) AND (V<>0) THEN PRINT CUR(5,32)"SJUK ";:RETURN
-3600 IF U<>0 THEN PRINT CUR(5,32)"SV[LT";:RETURN
-3610 PRINT CUR(5,32)"GIFT ";
+3400 REM === UPDATE STATUS DISPLAY ===
+3405 REM Display current health, experience, gold, level, and status effects
+3410 IF H>99 THEN H=99: REM Cap health at 99
+3420 IF X<1 THEN X=1: REM Floor experience at 1
+3430 IF X>99 THEN X=99: REM Cap experience at 99
+3440 IF Q<1 THEN Q=1: REM Floor level at 1
+3450 IF Q>10 THEN Q=10: REM Cap level at 10
+3460 IF H<1 THEN GOTO 7900: REM Game over if health reaches 0
+3470 PRINT CUR(1,34)CHR$(135)H;: REM Display health value
+3480 PRINT CUR(1,38)CHR$(151)"j";: REM Right border
+3490 PRINT CUR(2,34)CHR$(135)X;: REM Display experience value
+3500 PRINT CUR(2,38)CHR$(151)"j";: REM Right border
+3510 PRINT CUR(3,34)"   ";: REM Clear gold display area
+3520 PRINT CUR(3,35)Z;: REM Display gold value
+3530 PRINT CUR(3,38)CHR$(151)"j";: REM Right border
+3540 PRINT CUR(4,34)"  ";: REM Clear level display area
+3550 PRINT CUR(4,34)CHR$(135)Q;: REM Display level value
+3560 PRINT CUR(4,38)CHR$(151)"j";: REM Right border
+3570 PRINT CUR(5,32)"      ": REM Clear status line
+3575 REM Display poison status (V > 0 means poisoned)
+3580 IF V=0 THEN RETURN: REM No poison
+3590 PRINT CUR(5,32)"GIFT ": REM Display poison effect
 3620 RETURN
 
-4000 REM SKAPA SLUMPM[SSIGA F|REM]L I RUMMEN
-4010 C$="o":P%=50:GOSUB 4200
-4020 C$="q":P%=30:GOSUB 4200
-4030 C$="*":P%=80:GOSUB 4200
-4040 C$="I":P%=80:GOSUB 4200
-4050 C$="d":P%=80:GOSUB 4200
-4060 C$="t":P%=20:GOSUB 4200
-4070 C$="j":P%=5:GOSUB 4200
-4080 C$="k":P%=2:GOSUB 4200
-4090 C$="O":P%=20:GOSUB 4200
-4100 C$="0":P%=5:GOSUB 4200
-4110 G%=INT(RND(1)*5)
+4000 REM === PLACE RANDOM ITEMS IN DUNGEON ===
+4005 REM Distribute various items throughout rooms with different probabilities
+4010 C$="o":P%=50:GOSUB 4200: REM 'o' = small item, 50% chance
+4020 C$="q":P%=30:GOSUB 4200: REM 'q' = medium item, 30% chance
+4030 C$="*":P%=80:GOSUB 4200: REM '*' = treasure, 80% chance
+4040 C$="I":P%=80:GOSUB 4200: REM 'I' = potion, 80% chance
+4050 C$="d":P%=80:GOSUB 4200: REM 'd' = dagger, 80% chance
+4060 C$="t":P%=20:GOSUB 4200: REM 't' = trap?, 20% chance
+4070 C$="j":P%=5:GOSUB 4200: REM 'j' = rare item, 5% chance
+4080 C$="k":P%=2:GOSUB 4200: REM 'k' = very rare item, 2% chance
+4090 C$="O":P%=20:GOSUB 4200: REM 'O' = special item, 20% chance
+4100 C$="0":P%=5:GOSUB 4200: REM '0' = key/special, 5% chance
+4105 REM Place gold piles (.) randomly
+4110 G%=INT(RND(1)*5): REM 0-4 gold piles
 4120 C$="."
-4130 FOR A%=1 TO G%
-4140 R%=1+INT(RND(1)*N%)
-4150 GOSUB 4300
+4130 FOR A%=1 TO G%: REM Place each gold pile
+4140 R%=1+INT(RND(1)*N%): REM Random room
+4150 GOSUB 4300: REM Place item in room
 4160 NEXT A%
 4170 RETURN
 
-4200 REM PLACERA ETT F|REM]L C$ I RUM R% MED CHANS P%
-4210 IF INT(RND(1)*100)+1>P% THEN RETURN
-4220 R%=1+INT(RND(1)*N%)
-4230 GOSUB 4300
+4200 REM === PLACE SINGLE ITEM TYPE ===
+4205 REM Try to place item character C$ with probability P% in random room
+4210 IF INT(RND(1)*100)+1>P% THEN RETURN: REM Roll for spawn chance
+4220 R%=1+INT(RND(1)*N%): REM Pick random room
+4230 GOSUB 4300: REM Place in room
 4240 RETURN
 
-4300 REM PLACERA F|REM]L C$ P] TOM GOLVPLATS I RUM R%
-4300 FOR S%=1 TO 20
-4310 X%=P%(R%)+1+INT(RND(1)*(U%(R%)-2))
-4320 Y%=Q%(R%)+1+INT(RND(1)*(V%(R%)-2))
-4330 GOSUB 9000
-4340 IF PEEK(T%)<>32 THEN 4360
-4350 POKE T%,ASC(C$):RETURN
-4360 NEXT S%
-4370 RETURN
+4300 REM === PLACE ITEM ON EMPTY FLOOR TILE ===
+4305 REM Try to place item C$ on an empty spot in room R% (try up to 20 times)
+4310 FOR S%=1 TO 20: REM Try different random positions
+4320 X%=P%(R%)+1+INT(RND(1)*(U%(R%)-2)): REM Random X within room
+4330 Y%=Q%(R%)+1+INT(RND(1)*(V%(R%)-2)): REM Random Y within room
+4340 GOSUB 9000: REM Calculate screen address
+4350 IF PEEK(T%)<>32 THEN 4360: REM Check if tile is empty (ASCII 32 = space)
+4360 POKE T%,ASC(C$):RETURN: REM Place item on empty tile
+4370 NEXT S%: REM Try next position
+4380 RETURN: REM Give up after 20 tries
 
-5000 REM SPELAR LOOP
-5010 X%=P%(E%)+INT(U%(E%)/2)
+5000 REM === MAIN GAME LOOP ===
+5005 REM Main player loop: input handling, movement, item pickup, combat
+5010 X%=P%(E%)+INT(U%(E%)/2): REM Start at center of starting room
 5020 Y%=Q%(E%)+INT(V%(E%)/2)
-5030 GOSUB 9000
-5040 B%=PEEK(T%)
-5050 POKE T%,93
-5060 GET K$
-5070 IF K$="" THEN 5060
-5080 IF K$<>CHR$(13) THEN 5110
-5090 IF B%=69 THEN GOSUB 7400
-5100 GOTO 5330
-5110 J%=X%:K%=Y%
-5120 C%=X%:M%=Y%
-5130 IF (K$="P") OR (K$="p") THEN GOSUB 7200:GOTO 5330
-5140 W%=0
-5150 IF (K$="E") OR (K$="e") THEN M%=Y%-1
-5160 IF (K$="X") OR (K$="x") THEN M%=Y%+1
-5170 IF (K$="S") OR (K$="s") THEN C%=X%-1
-5180 IF (K$="D") OR (K$="d") THEN C%=X%+1
-5190 IF (C%=X%) AND (M%=Y%) THEN 5060
-5200 IF (C%<1) OR (C%>30) OR (M%<1) OR (M%>24) THEN 5060
-5210 POKE T%,B%
-5220 X%=C%:Y%=M%
-5230 GOSUB 9000
-5240 V%=PEEK(T%)
-5250 IF (V%=115) OR (V%=83) OR (V%=91) OR (V%=125) OR (V%=65) THEN GOSUB 6700:GOTO 5280
-5260 IF (V%=77) OR (V%=109) OR (V%=36) OR (V%=38) THEN GOSUB 6700:GOTO 5280
-5270 GOTO 5300
-5280 IF W%=1 THEN V%=32:GOTO 5300
-5290 X%=J%:Y%=K%:GOSUB 9000:POKE T%,93:GOTO 5330
-5300 IF (V%=33) OR (V%=43) OR (V%=45) THEN X%=J%:Y%=K%:GOSUB 9000:POKE T%,93:GOTO 5330
-5310 B%=V%
-5320 POKE T%,93
-5330 GOSUB 5800
-5340 GOTO 5060
+5030 GOSUB 9000: REM Calculate screen address
+5040 B%=PEEK(T%): REM Remember what's on current tile
+5050 POKE T%,93: REM Display player (] char = ASCII 93)
+5060 GET K$: REM Wait for keypress
+5070 IF K$="" THEN 5060: REM Loop if no key
+5075 REM === Handle special keys ===
+5080 IF K$<>CHR$(13) THEN 5110: REM CHR(13) = Enter key
+5090 IF B%=69 THEN GOSUB 7400: REM If on exit (E), go to next level
+5100 GOTO 5330: REM End turn without moving
+5105 REM === Handle movement and actions ===
+5110 J%=X%:K%=Y%: REM Save current position
+5120 C%=X%:M%=Y%: REM Initialize new position
+5130 IF (K$="P") OR (K$="p") THEN GOSUB 7200:GOTO 5330: REM P = Pick up item
+5140 W%=0: REM W% flags successful monster attack on player
+5150 IF (K$="E") OR (K$="e") THEN M%=Y%-1: REM E = Move up
+5160 IF (K$="X") OR (K$="x") THEN M%=Y%+1: REM X = Move down
+5170 IF (K$="S") OR (K$="s") THEN C%=X%-1: REM S = Move left
+5180 IF (K$="D") OR (K$="d") THEN C%=X%+1: REM D = Move right
+5190 IF (C%=X%) AND (M%=Y%) THEN 5060: REM No movement input, wait again
+5195 REM === Validate movement bounds ===
+5200 IF (C%<1) OR (C%>30) OR (M%<1) OR (M%>24) THEN 5060: REM Out of bounds
+5205 REM === Restore old tile and move to new position ===
+5210 POKE T%,B%: REM Restore previous tile content
+5220 X%=C%:Y%=M%: REM Update position
+5230 GOSUB 9000: REM Get new tile address
+5240 V%=PEEK(T%): REM Read what's on new tile
+5245 REM === Check for items to interact with ===
+5250 IF (V%=115) OR (V%=83) OR (V%=91) OR (V%=125) OR (V%=65) THEN GOSUB 6700:GOTO 5280: REM Monster attack
+5260 IF (V%=77) OR (V%=109) OR (V%=36) OR (V%=38) THEN GOSUB 6700:GOTO 5280: REM Monster attack
+5270 GOTO 5300: REM Tile is walkable
+5280 IF W%=1 THEN V%=32:GOTO 5300: REM Monster killed during attack
+5290 X%=J%:Y%=K%:GOSUB 9000:POKE T%,93:GOTO 5330: REM Move blocked, return to old position
+5295 REM === Can't walk through walls ===
+5300 IF (V%=33) OR (V%=43) OR (V%=45) THEN X%=J%:Y%=K%:GOSUB 9000:POKE T%,93:GOTO 5330: REM Wall (!+-)
+5310 B%=V%: REM Remember what's under player
+5320 POKE T%,93: REM Draw player on new tile
+5330 GOSUB 5800: REM Update monsters
+5340 GOTO 5060: REM Next input
 
-5500 REM SKAPA TRE MONSTER I SLUMPM[SSIGA RUM (DOLT MINNE)
-5510 R$="sS[}AMm$&"
-5520 FOR S%=1 TO 3
-5530 FOR F%=1 TO 3
-5540 GOSUB 9200:POKE T%,0
+5500 REM === SPAWN THREE MONSTERS ===
+5505 REM Store monster character set: s S [ } A M m $ &
+5510 R$="sS[}AMm$&": REM 9 different monster types
+5520 FOR S%=1 TO 3: REM Clear hidden storage for 3 monsters
+5530 FOR F%=1 TO 3: REM Each monster has 3 bytes: X, Y, type
+5540 GOSUB 9200:POKE T%,0: REM Clear byte (F%=1,2,3)
 5550 NEXT F%
 5560 NEXT S%
-5570 FOR S%=1 TO 3
-5580 FOR D%=1 TO 40
-5590 C$=MID$(R$,1+INT(RND(1)*9),1)
-5600 R%=1+INT(RND(1)*N%)
-5610 X%=P%(R%)+1+INT(RND(1)*(U%(R%)-2))
-5620 Y%=Q%(R%)+1+INT(RND(1)*(V%(R%)-2))
-5630 GOSUB 9000
-5640 IF PEEK(T%)<>32 THEN 5690
-5650 POKE T%,ASC(C$)
-5660 F%=1:GOSUB 9200:POKE T%,X%
-5670 F%=2:GOSUB 9200:POKE T%,Y%
-5680 F%=3:GOSUB 9200:POKE T%,ASC(C$):D%=40
-5690 NEXT D%
-5700 NEXT S%
+5565 REM === Try to spawn 3 monsters ===
+5570 FOR S%=1 TO 3: REM For each monster slot
+5580 FOR D%=1 TO 40: REM Try up to 40 times to place it
+5590 C$=MID$(R$,1+INT(RND(1)*9),1): REM Pick random monster type
+5600 R%=1+INT(RND(1)*N%): REM Pick random room
+5610 X%=P%(R%)+1+INT(RND(1)*(U%(R%)-2)): REM Random X within room
+5620 Y%=Q%(R%)+1+INT(RND(1)*(V%(R%)-2)): REM Random Y within room
+5630 GOSUB 9000: REM Get screen address
+5640 IF PEEK(T%)<>32 THEN 5690: REM If tile not empty, try again
+5645 REM === Place monster ===
+5650 POKE T%,ASC(C$): REM Display monster character on screen
+5660 F%=1:GOSUB 9200:POKE T%,X%: REM Store monster X position in hidden memory
+5670 F%=2:GOSUB 9200:POKE T%,Y%: REM Store monster Y position in hidden memory
+5680 F%=3:GOSUB 9200:POKE T%,ASC(C$):D%=40: REM Store monster type, exit retry loop
+5690 NEXT D%: REM Try next position
+5700 NEXT S%: REM Next monster
 5710 RETURN
 
-5800 REM FLYTTA MONSTER ETT STEG MOT SPELAREN OM DE [R I SAMMA RUM
-5810 C%=X%:M%=Y%:J%=B%
-5820 R%=0
-5830 FOR A%=1 TO N%
+5800 REM === MOVE MONSTERS ONE STEP TOWARD PLAYER ===
+5805 REM If player and monsters in same room, monsters pathfind toward player
+5810 C%=X%:M%=Y%:J%=B%: REM Save player position and tile content
+5820 R%=0: REM R% = current room containing player
+5825 REM === Find which room player is in ===
+5830 FOR A%=1 TO N%: REM Check each room
 5840 IF (C%>P%(A%)) AND (C%<P%(A%)+U%(A%)-1) AND (M%>Q%(A%)) AND (M%<Q%(A%)+V%(A%)-1) THEN R%=A%
 5850 NEXT A%
-5860 IF R%=0 THEN 6150
-5870 FOR A%=1 TO 3
-5880 S%=A%:F%=1:GOSUB 9200:L=PEEK(T%)
-5890 S%=A%:F%=2:GOSUB 9200:O=PEEK(T%)
-5900 S%=A%:F%=3:GOSUB 9200:N=PEEK(T%)
-5910 IF L=0 THEN 6130
-5920 IF (L<=P%(R%)) OR (L>=P%(R%)+U%(R%)-1) THEN 6130
-5930 IF (O<=Q%(R%)) OR (O>=Q%(R%)+V%(R%)-1) THEN 6130
-5940 D=C%-L:I=M%-O
-5950 IF (D=0) AND (I=0) THEN 6130
-5960 G%=L:K%=O
-5970 IF ABS(D)<ABS(I) THEN 6000
-5980 IF D>0 THEN G%=L+1
-5990 IF D<0 THEN G%=L-1
+5860 IF R%=0 THEN 6150: REM If player not in any room, skip monster movement
+5865 REM === Move each of 3 monsters ===
+5870 FOR A%=1 TO 3: REM For each monster
+5880 S%=A%:F%=1:GOSUB 9200:L=PEEK(T%): REM Get monster X position
+5890 S%=A%:F%=2:GOSUB 9200:O=PEEK(T%): REM Get monster Y position
+5900 S%=A%:F%=3:GOSUB 9200:N=PEEK(T%): REM Get monster type (character)
+5910 IF L=0 THEN 6130: REM Skip if monster is dead (X=0)
+5920 IF (L<=P%(R%)) OR (L>=P%(R%)+U%(R%)-1) THEN 6130: REM Skip if outside room
+5930 IF (O<=Q%(R%)) OR (O>=Q%(R%)+V%(R%)-1) THEN 6130: REM Skip if outside room
+5935 REM === Calculate direction to player ===
+5940 D=C%-L:I=M%-O: REM D=dx, I=dy from monster to player
+5950 IF (D=0) AND (I=0) THEN 6130: REM Already on player, don't move
+5955 REM === Primary direction: whichever is larger ===
+5960 G%=L:K%=O: REM Start with monster's current position
+5970 IF ABS(D)<ABS(I) THEN 6000: REM If dy > dx, move vertically first
+5980 IF D>0 THEN G%=L+1: REM Move right toward player
+5990 IF D<0 THEN G%=L-1: REM Move left toward player
 6000 GOTO 6010
-6010 IF I>0 THEN K%=O+1
-6020 IF I<0 THEN K%=O-1
-6030 GOSUB 6300
-6040 IF W%=1 THEN 6130
-6050 G%=L:K%=O
-6060 IF ABS(D)<ABS(I) THEN 6100
-6070 IF I>0 THEN K%=O+1
-6080 IF I<0 THEN K%=O-1
+6010 IF I>0 THEN K%=O+1: REM Move down toward player
+6020 IF I<0 THEN K%=O-1: REM Move up toward player
+6030 GOSUB 6300: REM Try to move monster to (G%,K%)
+6035 REM === If primary move worked, try secondary direction ===
+6040 IF W%=1 THEN 6130: REM If moved, don't try secondary move
+6050 G%=L:K%=O: REM Reset to monster's current position
+6060 IF ABS(D)<ABS(I) THEN 6100: REM If dy > dx, try horizontal now
+6070 IF I>0 THEN K%=O+1: REM Move down
+6080 IF I<0 THEN K%=O-1: REM Move up
 6090 GOTO 6120
-6100 IF D>0 THEN G%=L+1
-6110 IF D<0 THEN G%=L-1
-6120 GOSUB 6300
-6130 NEXT A%
-6140 GOSUB 7000
-6150 X%=C%:Y%=M%:GOSUB 9000:POKE T%,93
+6100 IF D>0 THEN G%=L+1: REM Move right
+6110 IF D<0 THEN G%=L-1: REM Move left
+6120 GOSUB 6300: REM Try secondary move
+6130 NEXT A%: REM Next monster
+6140 GOSUB 7000: REM Check if monsters can attack player
+6150 X%=C%:Y%=M%:GOSUB 9000:POKE T%,93: REM Redraw player
 6160 RETURN
 
-6300 REM FLYTTAR MONSTER A% FR]N L,O TILL G%,K% - S[TTER W%=1 OM FLYTTAD
-6310 W%=0
-6320 IF (G%=L) AND (K%=O) THEN RETURN
-6330 IF (G%<=P%(R%)) OR (G%>=P%(R%)+U%(R%)-1) THEN RETURN
-6340 IF (K%<=Q%(R%)) OR (K%>=Q%(R%)+V%(R%)-1) THEN RETURN
-6350 X%=G%:Y%=K%:GOSUB 9000
-6360 IF PEEK(T%)<>32 THEN RETURN
-6370 X%=L:Y%=O:GOSUB 9000:POKE T%,32
-6380 X%=G%:Y%=K%:GOSUB 9000:POKE T%,N
-6390 S%=A%:F%=1:GOSUB 9200:POKE T%,G%
-6395 S%=A%:F%=2:GOSUB 9200:POKE T%,K%
-6396 L=G%:O=K%:W%=1
+6300 REM === MOVE MONSTER FROM (L,O) TO (G%,K%) ===
+6305 REM Checks if destination is walkable, updates position if valid, sets W%=1 if moved
+6310 W%=0: REM W% flags successful move
+6320 IF (G%=L) AND (K%=O) THEN RETURN: REM No movement
+6330 IF (G%<=P%(R%)) OR (G%>=P%(R%)+U%(R%)-1) THEN RETURN: REM Out of room bounds
+6340 IF (K%<=Q%(R%)) OR (K%>=Q%(R%)+V%(R%)-1) THEN RETURN: REM Out of room bounds
+6345 REM === Check if destination is empty ===
+6350 X%=G%:Y%=K%:GOSUB 9000: REM Get destination address
+6360 IF PEEK(T%)<>32 THEN RETURN: REM Occupied, can't move
+6365 REM === Move monster: clear old position, draw at new position ===
+6370 X%=L:Y%=O:GOSUB 9000:POKE T%,32: REM Erase monster from old position
+6380 X%=G%:Y%=K%:GOSUB 9000:POKE T%,N: REM Draw monster at new position
+6385 REM === Update hidden storage with new position ===
+6390 S%=A%:F%=1:GOSUB 9200:POKE T%,G%: REM Store new X
+6395 S%=A%:F%=2:GOSUB 9200:POKE T%,K%: REM Store new Y
+6396 L=G%:O=K%: REM Update local monster position
+6396 W%=1: REM Mark successful move
 6400 RETURN
 
-6500 REM MONSTER ANFALLSTATUS FR]N N
-6510 W%=50:D%=5
-6520 IF (N=36) OR (N=38) THEN W%=100
-6530 IF (N=91) OR (N=77) THEN D%=10
+6500 REM === GET MONSTER ATTACK POWER ===
+6505 REM Returns attack success W% and damage D% based on monster type N
+6510 W%=50:D%=5: REM Default: 50% hit chance, 5 damage
+6520 IF (N=36) OR (N=38) THEN W%=100: REM '$' or '&': always hits
+6530 IF (N=91) OR (N=77) THEN D%=10: REM '[' or 'M': strong (10 damage)
 6540 RETURN
 
-6600 REM MONSTER D|DSCHANS FR]N N
-6610 W%=50
-6620 IF N=65 THEN W%=0
-6630 IF (N=91) OR (N=77) THEN W%=30
-6640 IF N=38 THEN W%=15
+6600 REM === GET MONSTER DEATH CHANCE ===
+6605 REM Returns death probability W% when player attacks monster type N
+6610 W%=50: REM Default: 50% kill chance
+6620 IF N=65 THEN W%=0: REM 'A' cannot be killed
+6630 IF (N=91) OR (N=77) THEN W%=30: REM '[' or 'M': rare kill (30%)
+6640 IF N=38 THEN W%=15: REM '&': very rare (15%)
 6650 RETURN
 
-6700 REM SPELAREN ATTACKERAR MONSTER P] C%,M%
-6710 W%=0
-6720 FOR A%=1 TO 3
-6730 S%=A%:F%=1:GOSUB 9200:L=PEEK(T%)
-6740 S%=A%:F%=2:GOSUB 9200:O=PEEK(T%)
-6750 S%=A%:F%=3:GOSUB 9200:N=PEEK(T%)
-6760 IF (L<>C%) OR (O<>M%) THEN 6860
-6770 GOSUB 6600
-6780 IF W%=0 THEN RETURN
-6790 IF INT(RND(1)*100)+1>W% THEN RETURN
-6800 X%=C%:Y%=M%:GOSUB 9000:POKE T%,32
-6810 S%=A%:F%=1:GOSUB 9200:POKE T%,0
-6820 S%=A%:F%=2:GOSUB 9200:POKE T%,0
-6830 S%=A%:F%=3:GOSUB 9200:POKE T%,0
-6840 W%=1
+6700 REM === PLAYER ATTACKS MONSTER ===
+6705 REM Search for monster at player's attack position (C%,M%)
+6710 W%=0: REM W% = attack success flag
+6720 FOR A%=1 TO 3: REM Check each monster
+6730 S%=A%:F%=1:GOSUB 9200:L=PEEK(T%): REM Get monster X
+6740 S%=A%:F%=2:GOSUB 9200:O=PEEK(T%): REM Get monster Y
+6750 S%=A%:F%=3:GOSUB 9200:N=PEEK(T%): REM Get monster type
+6760 IF (L<>C%) OR (O<>M%) THEN 6860: REM If not at attack position, skip
+6765 REM === Monster found, calculate kill chance ===
+6770 GOSUB 6600: REM Get monster death chance W%
+6780 IF W%=0 THEN RETURN: REM Monster cannot be killed
+6790 IF INT(RND(1)*100)+1>W% THEN RETURN: REM Roll for kill success
+6795 REM === Monster killed ===
+6800 X%=C%:Y%=M%:GOSUB 9000:POKE T%,32: REM Clear monster from screen
+6810 S%=A%:F%=1:GOSUB 9200:POKE T%,0: REM Clear monster X (marks as dead)
+6820 S%=A%:F%=2:GOSUB 9200:POKE T%,0: REM Clear monster Y
+6830 S%=A%:F%=3:GOSUB 9200:POKE T%,0: REM Clear monster type
+6840 W%=1: REM Mark success
 6850 RETURN
-6860 NEXT A%
-6870 RETURN
+6860 NEXT A%: REM Next monster
+6870 RETURN: REM No monster at this position
 
-7000 REM MONSTER ATTACKERAR SPELAREN OM N[RA
-7010 FOR A%=1 TO 3
-7020 S%=A%:F%=1:GOSUB 9200:L=PEEK(T%)
-7030 S%=A%:F%=2:GOSUB 9200:O=PEEK(T%)
-7040 S%=A%:F%=3:GOSUB 9200:N=PEEK(T%)
-7050 G=ABS(C%-L)+ABS(M%-O)
-7060 IF G<>1 THEN 7100
-7070 GOSUB 6500
-7080 IF INT(RND(1)*100)+1>W% THEN 7100
-7090 H=H-D%
-7100 NEXT A%
-7110 GOSUB 3400
+7000 REM === MONSTERS ATTACK PLAYER IF ADJACENT ===
+7005 REM Checks all monsters within 1 tile of player (Manhattan distance)
+7010 FOR A%=1 TO 3: REM For each monster
+7020 S%=A%:F%=1:GOSUB 9200:L=PEEK(T%): REM Get monster X
+7030 S%=A%:F%=2:GOSUB 9200:O=PEEK(T%): REM Get monster Y
+7040 S%=A%:F%=3:GOSUB 9200:N=PEEK(T%): REM Get monster type
+7050 G=ABS(C%-L)+ABS(M%-O): REM Manhattan distance to monster
+7060 IF G<>1 THEN 7100: REM Only attack if adjacent (distance = 1)
+7065 REM === Adjacent monster attacks ===
+7070 GOSUB 6500: REM Get monster attack power (W% = hit%, D% = damage)
+7080 IF INT(RND(1)*100)+1>W% THEN 7100: REM Roll for attack hit
+7090 H=H-D%: REM Deal damage to player health
+7100 NEXT A%: REM Next monster
+7110 GOSUB 3400: REM Update status display
 7120 RETURN
 
-7200 REM PLOCKA UPP F|REM]L UNDER SPELAREN TILL F|RSTA LEDIGA INVENTARIESLOT
-7210 IF B%=46 THEN GOSUB 7600:RETURN
-7220 IF (B%=111) OR (B%=113) OR (B%=42) OR (B%=73) OR (B%=100) THEN 7250
-7230 IF (B%=106) OR (B%=107) OR (B%=79) OR (B%=48) OR (B%=116) THEN 7250
-7240 RETURN
-7250 C%=X%:M%=Y%:J%=B%
-7260 FOR S%=1 TO 10
-7270 GOSUB 9100
-7280 REM T% PEKAR NU P] DOLD INVENTARIEBYTE
-7290 IF PEEK(T%)<>32 THEN 7360
-7300 POKE T%,B%
-7310 R%=8+S%:PRINT CUR(R%,35)CHR$(135)CHR$(B%);
-7320 PRINT CUR(R%,38)CHR$(151)"j";
-7330 B%=32
-7340 X%=C%:Y%=M%:GOSUB 9000:POKE T%,93
-7350 RETURN
-7360 NEXT S%
-7370 X%=C%:Y%=M%:B%=J%
-7380 GOSUB 9000
-7390 RETURN
+7200 REM === PICK UP ITEM UNDER PLAYER ===
+7205 REM Try to pick up item at current position and store in inventory
+7210 IF B%=46 THEN GOSUB 7600:RETURN: REM If gold (.), handle separately
+7215 REM Check if item is pickupable:
+7220 IF (B%=111) OR (B%=113) OR (B%=42) OR (B%=73) OR (B%=100) THEN 7250: REM 'o','q','*','I','d'
+7230 IF (B%=106) OR (B%=107) OR (B%=79) OR (B%=48) OR (B%=116) THEN 7250: REM 'j','k','O','0','t'
+7240 RETURN: REM Not a pickup able item
+7250 C%=X%:M%=Y%:J%=B%: REM Save position and item character
+7260 FOR S%=1 TO 10: REM Search for empty inventory slot
+7270 GOSUB 9100: REM Calculate hidden inventory address for slot S%
+7280 REM T% now points to hidden inventory byte
+7290 IF PEEK(T%)<>32 THEN 7360: REM If slot occupied, try next
+7295 REM === Add item to inventory ===
+7300 POKE T%,B%: REM Store item in hidden memory
+7310 R%=8+S%:PRINT CUR(R%,35)CHR$(135)CHR$(B%);: REM Display item in inventory slot
+7320 PRINT CUR(R%,38)CHR$(151)"j";: REM Right border
+7330 B%=32: REM Clear item from ground
+7340 X%=C%:Y%=M%:GOSUB 9000:POKE T%,93: REM Redraw player
+7350 RETURN: REM Done
+7360 NEXT S%: REM Try next slot
+7365 REM === Inventory full ===
+7370 X%=C%:Y%=M%:B%=J%: REM Restore position and item
+7380 GOSUB 9000: REM Get address
+7390 RETURN: REM Item not picked up
 
-7400 REM G] NER TILL N[STA NIV]
-7410 IF Q>=10 THEN GOSUB 7950
-7420 Q=Q+1
-7430 PRINT CUR(22,32)"G]R NER";
-7440 GOSUB 1000
-7450 GOSUB 2000
-7460 GOSUB 3000
-7470 GOSUB 4000
-7480 GOSUB 5500
-7490 X%=P%(E%)+INT(U%(E%)/2)
+7400 REM === DESCEND TO NEXT DUNGEON LEVEL ===
+7405 REM Called when player steps on exit (E character)
+7410 IF Q>=10 THEN GOSUB 7950: REM If already at level 10, win game
+7420 Q=Q+1: REM Increment level
+7430 PRINT CUR(22,32)"G]R NER";: REM Print "GOING DOWN"
+7435 REM === Regenerate entire level ===
+7440 GOSUB 1000: REM Create new dungeon
+7450 GOSUB 2000: REM Draw rooms and corridors
+7460 GOSUB 3000: REM Draw status panel
+7470 GOSUB 4000: REM Place items
+7480 GOSUB 5500: REM Spawn monsters
+7490 X%=P%(E%)+INT(U%(E%)/2): REM Start at center of first room
 7500 Y%=Q%(E%)+INT(V%(E%)/2)
-7510 GOSUB 9000
-7520 B%=PEEK(T%)
-7530 POKE T%,93
+7510 GOSUB 9000: REM Get address
+7520 B%=PEEK(T%): REM Get starting tile content
+7530 POKE T%,93: REM Display player on new level
 7540 RETURN
 
-7600 REM PLOCKA UPP GULD (.)
-7610 A%=1+INT(RND(1)*10)
-7620 Z=Z+A%
-7630 GOSUB 3400
-7640 B%=32
+7600 REM === PICK UP GOLD ===
+7605 REM Gold (.) gives 1-10 gold pieces
+7610 A%=1+INT(RND(1)*10): REM Random 1-10 gold
+7620 Z=Z+A%: REM Add to player's total gold
+7630 GOSUB 3400: REM Update status display
+7640 B%=32: REM Clear gold from ground
 7650 RETURN
 
-7900 REM SPELAREN F|RLORAR
-7910 PRINT CUR(22,32)"DU DOG";
+7900 REM === PLAYER DIES ===
+7905 REM Game over - player health reached 0
+7910 PRINT CUR(22,32)"DU DOG";: REM Print "YOU DIED"
 7920 END
 
-7950 REM SPELAREN VINNER
-7960 PRINT CUR(22,32)"DU VANN";
+7950 REM === PLAYER WINS ===
+7955 REM Reached level 10 and descended past it
+7960 PRINT CUR(22,32)"DU VANN";: REM Print "YOU WON"
 7970 END
 
-9000 REM SK[RMADRESS T% FR]N X%,Y%
-9010 O%=Y%-1
-9020 I%=INT(O%/8)
-9030 T%=31744+(I%*40)+((O%-(I%*8))*128)+(X%-1)
+9000 REM === CALCULATE SCREEN ADDRESS FROM X%,Y% ===
+9005 REM ABC80 video memory layout: 31744 is base address
+9010 REM O% = Y offset, I% = row (Y/8), T% = final address
+9015 REM Screen is 40 chars wide, 24 rows, organized in 8-row bitplanes
+9020 O%=Y%-1: REM Convert from 1-indexed to 0-indexed
+9025 I%=INT(O%/8): REM Which 8-row bitplane (0-2)
+9030 T%=31744+(I%*40)+((O%-(I%*8))*128)+(X%-1): REM Address = base + bitplane offset + row*128 + X
 9040 RETURN
 
-9100 REM BER[KNA DOLD INVENTARIEADRESS T% FR]N S%
-9110 O%=S%-1
-9120 I%=INT(O%/8)
-9130 T%=31744+((O%-(I%*8))*128)+120+I%
+9100 REM === CALCULATE HIDDEN INVENTORY ADDRESS FROM SLOT S% ===
+9105 REM Stores 10 inventory slots in hidden off-screen area
+9110 O%=S%-1: REM Convert to 0-indexed
+9120 I%=INT(O%/8): REM Which bitplane
+9130 T%=31744+((O%-(I%*8))*128)+120+I%: REM Store at X=120+ (off-screen), Y at bitplane
 9140 RETURN
 
-9200 REM BER[KNA DOLT MONSTERADRESS T% FR]N S%,F%
-9210 T%=10+((S%-1)*3)+F%-1
-9220 T%=31744+((T%-INT(T%/8)*8)*128)+120+INT(T%/8)
-9230 RETURN
+9200 REM === CALCULATE HIDDEN MONSTER ADDRESS FROM S%,F% ===
+9205 REM Stores 3 monsters × 3 bytes each = 9 bytes total in hidden memory
+9210 REM S% = monster slot (1-3), F% = field (1=X, 2=Y, 3=type)
+9220 T%=10+((S%-1)*3)+F%-1: REM T% = byte offset (0-8)
+9230 T%=31744+((T%-INT(T%/8)*8)*128)+120+INT(T%/8): REM Convert to screen address
+9240 RETURN

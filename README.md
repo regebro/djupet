@@ -4,6 +4,11 @@ Djupet är ett spel av Rogue-typ, dvs du går igenom nivåer av rum som har sake
 du kan plocka upp och monster du måste ta död på. Du har bara ett liv, och kan
 inte spara spelet. Det är på liv och död.
 
+För att spara minne på ABC80 kan en version utan kommentarer skapas med
+`python3 strip_comments.py djupet.bas > /tmp/djupet.bas`. Använd den genererade
+filen vid överföring till disken; originalfilen ändras inte. Tomma `REM`-rader
+behålls där de behövs som mål för programmets hopp och subrutiner.
+
 Du kontrollerar en person, som visas som ett Å (för det har ett huvud).
 
 Personen kan ta skada, vara hungrig.
