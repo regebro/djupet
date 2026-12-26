@@ -13,6 +13,18 @@ Du kontrollerar en person, som visas som ett Å (för det har ett huvud).
 
 Personen kan ta skada, vara hungrig.
 
+# Styrning
+
+Hjälpen visas medan första nivån skapas och kan sedan öppnas med H utan att
+förbruka en omgång. Tryck valfri tangent för att stänga den.
+
+* E/X/S/D: gå upp/ned/vänster/höger. Gå mot ett monster för att attackera.
+* P: plocka upp saken du står på.
+* Enter: gå ned när du står på trappan E. Efter nivå 10 vinner du.
+
+Föremålen nedan beskriver den planerade funktionaliteten: de föremål som
+finns i spelet kan plockas upp, men kan ännu inte användas. Guld ger poäng.
+
 # Saker du kan plocka upp
 
 * o Bröd                         Minskar hungern

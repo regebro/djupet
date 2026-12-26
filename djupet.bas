@@ -4,7 +4,10 @@
 40 REM H = Health (0-99), X = Experience, V = Poison status
 45 REM Z = Gold, Q = Quest level (1-10)
 40 H=99:X=1:U=0:V=0:Z=0:Q=1: REM U reserved for future, V = poison damage counter
+47 DIM A%(959): REM Screen backup for in-game help
+48 PRINT CHR$(12);:GOSUB 8000: REM Show instructions while the first level is generated
 50 GOSUB 1000: REM Create random dungeon level
+55 GOSUB 8400: REM Wait for the player before drawing the level
 60 GOSUB 2000: REM Draw the dungeon rooms and corridors
 70 GOSUB 3300: REM Clear hidden inventory storage
 80 GOSUB 3000: REM Draw status panel on right side
@@ -224,6 +227,7 @@
 3440 IF Q<1 THEN Q=1: REM Floor level at 1
 3450 IF Q>10 THEN Q=10: REM Cap level at 10
 3460 IF H<1 THEN GOTO 7900: REM Game over if health reaches 0
+3465 PRINT CUR(1,34)CHR$(135)"   ";: REM Clear old health digits
 3470 PRINT CUR(1,34)CHR$(135)H;: REM Display health value
 3480 PRINT CUR(1,38)CHR$(151)"j";: REM Right border
 3490 PRINT CUR(2,34)CHR$(135)X;: REM Display experience value
@@ -289,6 +293,7 @@
 5060 GET K$: REM Wait for keypress
 5070 IF K$="" THEN 5060: REM Loop if no key
 5075 REM === Handle special keys ===
+5076 IF (K$="H") OR (K$="h") THEN GOSUB 8500:GOTO 5060: REM Help does not take a turn
 5080 IF K$<>CHR$(13) THEN 5110: REM CHR(13) = Enter key
 5090 IF B%=69 THEN GOSUB 7400: REM If on exit (E), go to next level
 5100 GOTO 5330: REM End turn without moving
@@ -460,6 +465,7 @@
 7070 GOSUB 6500: REM Get monster attack power (W% = hit%, D% = damage)
 7080 IF INT(RND(1)*100)+1>W% THEN 7100: REM Roll for attack hit
 7090 H=H-D%: REM Deal damage to player health
+7095 IF H<1 THEN GOSUB 3400: REM End immediately after a lethal hit
 7100 NEXT A%: REM Next monster
 7110 GOSUB 3400: REM Update status display
 7120 RETURN
@@ -517,13 +523,57 @@
 
 7900 REM === PLAYER DIES ===
 7905 REM Game over - player health reached 0
-7910 PRINT CUR(22,32)"DU DOG";: REM Print "YOU DIED"
+7910 PRINT CUR(22,32)"DU DOG";
 7920 END
 
 7950 REM === PLAYER WINS ===
 7955 REM Reached level 10 and descended past it
-7960 PRINT CUR(22,32)"DU VANN";: REM Print "YOU WON"
+7960 PRINT CUR(22,32)"DU VANN";
 7970 END
+
+8000 REM === DRAW INSTRUCTIONS ===
+8010 PRINT CHR$(12)
+8020 PRINT "Djupet"
+8030 PRINT
+8040 PRINT "G} eller attackera med:"
+8050 PRINT "E Upp  X Ner  S V{nster  D H|ger"
+8070 PRINT "H Visa denna hj{lp"
+8060 PRINT
+8090 PRINT "Saker (Plockas med P):  Monster:"
+8100 PRINT "o Br|d                  s Liten Orm"
+8110 PRINT "q Stek                  S Stor Orm"
+8120 PRINT "* F|rsta hj{lp          } Liten Vakt"
+8130 PRINT "I Skriftrulle           [ Tv}h|vdad Vakt"
+8140 PRINT "t Litet Sv{rd           A Od|dlig Zombie"
+8150 PRINT "j Stort Sv{rd           M Fult Monster"
+8160 PRINT "k Spikklubba            m Litet Monster"
+8170 PRINT "O L{dersk|ld            $ Spindel"
+8180 PRINT "0 Tr{sk|ld              & Fladdermus    "
+8190 PRINT "d Dryck"
+8200 PRINT ". Guld"
+8220 RETURN
+
+8400 REM === WAIT FOR HELP DISMISSAL ===
+8410 PRINT CUR(22,0)"TRYCK EN TANGENT F]R ATT FORTS[TTA";
+8420 GET K$
+8430 IF K$="" THEN 8420
+8440 RETURN
+
+8500 REM === SHOW HELP WITHOUT CHANGING THE LEVEL ===
+8510 FOR C%=0 TO 23
+8520 FOR M%=0 TO 39
+8530 A%(C%*40+M%)=PEEK(31744+INT(C%/8)*40+(C%-INT(C%/8)*8)*128+M%)
+8535 POKE 31744+INT(C%/8)*40+(C%-INT(C%/8)*8)*128+M%,32
+8540 NEXT M%
+8550 NEXT C%
+8560 GOSUB 8000
+8570 GOSUB 8400
+8580 FOR C%=0 TO 23
+8590 FOR M%=0 TO 39
+8600 POKE 31744+INT(C%/8)*40+(C%-INT(C%/8)*8)*128+M%,A%(C%*40+M%)
+8610 NEXT M%
+8620 NEXT C%
+8630 RETURN
 
 9000 REM === CALCULATE SCREEN ADDRESS FROM X%,Y% ===
 9005 REM ABC80 video memory layout: 31744 is base address
