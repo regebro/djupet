@@ -444,6 +444,10 @@
 6760 IF (L<>C%) OR (O<>M%) THEN 6860: REM If not at attack position, skip
 6765 REM === Monster found, calculate kill chance ===
 6770 GOSUB 6600: REM Get monster death chance W%
+6772 S%=9:GOSUB 9100:I%=PEEK(T%): REM Read equipped weapon
+6774 IF I%=116 THEN W%=INT(W%*120/100): REM 't': +20%
+6775 IF I%=106 THEN W%=INT(W%*150/100): REM 'j': +50%
+6776 IF I%=107 THEN W%=W%*2: REM 'k': +100%
 6780 IF W%=0 THEN RETURN: REM Monster cannot be killed
 6790 IF INT(RND(1)*100)+1>W% THEN RETURN: REM Roll for kill success
 6795 REM === Monster killed ===
@@ -467,6 +471,9 @@
 7065 REM === Adjacent monster attacks ===
 7070 GOSUB 6500: REM Get monster attack power (W% = hit%, D% = damage)
 7080 IF INT(RND(1)*100)+1>W% THEN 7100: REM Roll for attack hit
+7082 S%=10:GOSUB 9100:I%=PEEK(T%): REM Read equipped armor
+7084 IF I%=79 THEN D%=INT(D%*80/100): REM 'O': -20%
+7086 IF I%=48 THEN D%=INT(D%*50/100): REM '0': -50%
 7090 H=H-D%: REM Deal damage to player health
 7095 IF H<1 THEN GOSUB 3400: REM End immediately after a lethal hit
 7100 NEXT A%: REM Next monster
@@ -549,20 +556,21 @@
 8030 PRINT
 8040 PRINT "G} eller attackera med:"
 8050 PRINT "E Upp  X Ner  S V{nster  D H|ger"
-8070 PRINT "H Visa denna hj{lp"
-8060 PRINT
-8090 PRINT "Saker (Plockas med P):  Monster:"
-8100 PRINT "o Br|d                  s Liten Orm"
-8110 PRINT "q Stek                  S Stor Orm"
-8120 PRINT "* F|rsta hj{lp          } Liten Vakt"
-8130 PRINT "I Skriftrulle           [ Tv}h|vdad Vakt"
-8140 PRINT "t Litet Sv{rd           A Od|dlig Zombie"
-8150 PRINT "j Stort Sv{rd           M Fult Monster"
-8160 PRINT "k Spikklubba            m Litet Monster"
-8170 PRINT "O L{dersk|ld            $ Spindel"
-8180 PRINT "0 Tr{sk|ld              & Fladdermus    "
+8060 PRINT "H Visa denna hj{lp"
+8070 PRINT
+8090 PRINT "Saker (Plocka med P):  Monster:"
+8100 PRINT "o Br|d                 s Liten Orm"
+8110 PRINT "q Stek                 S Stor Orm"
+8120 PRINT "* F|rsta hj{lp         } Liten Vakt"
+8130 PRINT "I Skriftrulle          [ Tv}h|vdad Vakt"
+8140 PRINT "t Litet Sv{rd          A Od|dlig Zombie"
+8150 PRINT "j Stort Sv{rd          M Fult Monster"
+8160 PRINT "k Spikklubba           m Litet Monster"
+8170 PRINT "O L{dersk|ld           $ Spindel"
+8180 PRINT "0 Tr{sk|ld             & Fladdermus"
 8190 PRINT "d Dryck"
 8200 PRINT ". Guld"
+8210 PRINT:PRINT "E Trappa ner (Tryck Enter)"
 8220 RETURN
 
 8400 REM === WAIT FOR HELP DISMISSAL ===

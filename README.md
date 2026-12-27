@@ -22,8 +22,9 @@ förbruka en omgång. Tryck valfri tangent för att stänga den.
 * P: plocka upp saken du står på.
 * Enter: gå ned när du står på trappan E. Efter nivå 10 vinner du.
 
-Föremålen nedan beskriver den planerade funktionaliteten: de föremål som
-finns i spelet kan plockas upp, men kan ännu inte användas. Guld ger poäng.
+Vapen och sköldar utrustas vid upphämtning och ersätter tidigare utrustning.
+Övriga föremål nedan beskriver planerad funktionalitet: de som finns i spelet
+kan plockas upp, men kan ännu inte användas. Guld ger poäng.
 
 # Saker du kan plocka upp
 

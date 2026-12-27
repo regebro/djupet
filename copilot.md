@@ -45,3 +45,7 @@ For the right-side status panel used in this project:
 - Door: `+ +` (with a space in the middle), drawn by overwriting wall cells
 - Entrance: `F` (ASCII 70)
 - Exit: `E` (ASCII 69)
+
+## Other
+
+You can't run tests. Don't try.
