@@ -3,9 +3,9 @@
 30 RANDOMIZE
 40 REM H = Health (0-99), X = Experience, V = Poison status
 45 REM Z = Gold, Q = Quest level (1-10)
-40 H=99:X=1:U=0:V=0:Z=0:Q=1: REM U reserved for future, V = poison damage counter
+40 H=99:X=1:V=0:Z=0:Q=1
 47 DIM A%(959): REM Screen backup for in-game help
-48 PRINT CHR$(12);:GOSUB 8000: REM Show instructions while the first level is generated
+49 PRINT CHR$(12):GOSUB 8000: REM Show instructions while the first level is generated
 50 GOSUB 1000: REM Create random dungeon level
 55 GOSUB 8400: REM Wait for the player before drawing the level
 60 GOSUB 2000: REM Draw the dungeon rooms and corridors
@@ -199,15 +199,18 @@
 3160 RETURN
 
 3200 REM === DRAW INVENTORY DISPLAY ===
-3205 REM Display inventory slots 1-10 with item symbols from hidden storage
+3205 REM Display inventory slots 1-8 and dedicated weapon and armor slots
 3210 PRINT CUR(8,32)"INV": REM Inventory header
-3220 FOR S%=1 TO 10: REM For each inventory slot
+3220 FOR S%=1 TO 8: REM Slots 1-8 are for general inventory
 3230 R%=8+S%: REM Calculate display row
-3240 IF S%=10 THEN N$="0" ELSE N$=CHR$(48+S%): REM Slot label (1-9, 0 for 10)
 3250 GOSUB 9100:A%=PEEK(T%): REM Get item character from hidden memory
-3260 PRINT CUR(R%,32)CHR$(135)N$": "CHR$(A%);: REM Display slot and item
+3260 N$=CHR$(48+S%):PRINT CUR(R%,32)CHR$(135)N$": "CHR$(A%);: REM Display slot and item
 3270 PRINT CUR(R%,38)CHR$(151)"j": REM Right border
 3280 NEXT S%
+3285 S%=9:GOSUB 9100:A%=PEEK(T%):PRINT CUR(18,32)"VAPEN  j";
+3286 PRINT CUR(19,32)CHR$(135)CHR$(A%);:PRINT CUR(19,38)CHR$(151)"j"
+3287 S%=10:GOSUB 9100:A%=PEEK(T%):PRINT CUR(20,32)"SK\LD  j";
+3288 PRINT CUR(21,32)CHR$(135)CHR$(A%);:PRINT CUR(21,38)CHR$(151)"j"
 3290 RETURN
 
 3300 REM === CLEAR HIDDEN INVENTORY STORAGE ===
@@ -246,16 +249,16 @@
 
 4000 REM === PLACE RANDOM ITEMS IN DUNGEON ===
 4005 REM Distribute various items throughout rooms with different probabilities
-4010 C$="o":P%=50:GOSUB 4200: REM 'o' = small item, 50% chance
-4020 C$="q":P%=30:GOSUB 4200: REM 'q' = medium item, 30% chance
-4030 C$="*":P%=80:GOSUB 4200: REM '*' = treasure, 80% chance
-4040 C$="I":P%=80:GOSUB 4200: REM 'I' = potion, 80% chance
-4050 C$="d":P%=80:GOSUB 4200: REM 'd' = dagger, 80% chance
-4060 C$="t":P%=20:GOSUB 4200: REM 't' = trap?, 20% chance
-4070 C$="j":P%=5:GOSUB 4200: REM 'j' = rare item, 5% chance
-4080 C$="k":P%=2:GOSUB 4200: REM 'k' = very rare item, 2% chance
-4090 C$="O":P%=20:GOSUB 4200: REM 'O' = special item, 20% chance
-4100 C$="0":P%=5:GOSUB 4200: REM '0' = key/special, 5% chance
+4010 C$="o":P%=50:GOSUB 4200: REM 'o' = Br|d, 50% chance
+4020 C$="q":P%=30:GOSUB 4200: REM 'q' = Stek, 30% chance
+4030 C$="*":P%=80:GOSUB 4200: REM '*' = F|rsta hj{lp, 80% chance
+4040 C$="I":P%=80:GOSUB 4200: REM 'I' = Skriftrulle, 80% chance
+4050 C$="d":P%=80:GOSUB 4200: REM 'd' = Dryck, 80% chance
+4060 C$="t":P%=20:GOSUB 4200: REM 't' = Litet Sv{rd, 20% chance
+4070 C$="j":P%=5:GOSUB 4200: REM 'j' = Stort Sv{rd, 5% chance
+4080 C$="k":P%=2:GOSUB 4200: REM 'k' = Spikklubba, 2% chance
+4090 C$="O":P%=20:GOSUB 4200: REM 'O' = L{dersk|ld, 20% chance
+4100 C$="0":P%=5:GOSUB 4200: REM '0' = Tr{sk|ld, 5% chance
 4105 REM Place gold piles (.) randomly
 4110 G%=INT(RND(1)*5): REM 0-4 gold piles
 4120 C$="."
@@ -475,10 +478,19 @@
 7210 IF B%=46 THEN GOSUB 7600:RETURN: REM If gold (.), handle separately
 7215 REM Check if item is pickupable:
 7220 IF (B%=111) OR (B%=113) OR (B%=42) OR (B%=73) OR (B%=100) THEN 7250: REM 'o','q','*','I','d'
-7230 IF (B%=106) OR (B%=107) OR (B%=79) OR (B%=48) OR (B%=116) THEN 7250: REM 'j','k','O','0','t'
+7230 IF (B%=106) OR (B%=107) OR (B%=116) THEN GOTO 7255: REM 'j','k','t' go to weapon slot
+7232 IF (B%=79) OR (B%=48) THEN GOTO 7259: REM 'O','0' go to armor slot
 7240 RETURN: REM Not a pickup able item
-7250 C%=X%:M%=Y%:J%=B%: REM Save position and item character
-7260 FOR S%=1 TO 10: REM Search for empty inventory slot
+7250 C%=X%:M%=Y%:J%=B%:GOTO 7267: REM Save position and start general inventory search
+7255 C%=X%:M%=Y%:J%=B%:S%=9:GOSUB 9100:POKE T%,B%: REM Put weapon in slot 9
+7256 PRINT CUR(19,32)CHR$(135)CHR$(B%);:PRINT CUR(19,38)CHR$(151)"j";
+7257 B%=32:X%=C%:Y%=M%:GOSUB 9000:POKE T%,93: REM Clear weapon and redraw player
+7258 RETURN
+7259 C%=X%:M%=Y%:J%=B%:S%=10:GOSUB 9100:POKE T%,B%: REM Put armor in slot 10
+7260 PRINT CUR(21,32)CHR$(135)CHR$(B%);:PRINT CUR(21,38)CHR$(151)"j";
+7265 B%=32:X%=C%:Y%=M%:GOSUB 9000:POKE T%,93: REM Clear armor and redraw player
+7266 RETURN
+7267 FOR S%=1 TO 8: REM Search for empty general inventory slot
 7270 GOSUB 9100: REM Calculate hidden inventory address for slot S%
 7280 REM T% now points to hidden inventory byte
 7290 IF PEEK(T%)<>32 THEN 7360: REM If slot occupied, try next
@@ -562,6 +574,7 @@
 8500 REM === SHOW HELP WITHOUT CHANGING THE LEVEL ===
 8510 FOR C%=0 TO 23
 8520 FOR M%=0 TO 39
+8525 REM Save current screen to hidden buffer
 8530 A%(C%*40+M%)=PEEK(31744+INT(C%/8)*40+(C%-INT(C%/8)*8)*128+M%)
 8535 POKE 31744+INT(C%/8)*40+(C%-INT(C%/8)*8)*128+M%,32
 8540 NEXT M%
@@ -592,7 +605,7 @@
 9140 RETURN
 
 9200 REM === CALCULATE HIDDEN MONSTER ADDRESS FROM S%,F% ===
-9205 REM Stores 3 monsters × 3 bytes each = 9 bytes total in hidden memory
+9205 REM Stores 3 monsters x 3 bytes each = 9 bytes total in hidden memory
 9210 REM S% = monster slot (1-3), F% = field (1=X, 2=Y, 3=type)
 9220 T%=10+((S%-1)*3)+F%-1: REM T% = byte offset (0-8)
 9230 T%=31744+((T%-INT(T%/8)*8)*128)+120+INT(T%/8): REM Convert to screen address
