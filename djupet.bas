@@ -375,6 +375,8 @@
 5910 IF L=0 THEN 6130: REM Skip if monster is dead (X=0)
 5920 IF (L<=P%(R%)) OR (L>=P%(R%)+U%(R%)-1) THEN 6130: REM Skip if outside room
 5930 IF (O<=Q%(R%)) OR (O>=Q%(R%)+V%(R%)-1) THEN 6130: REM Skip if outside room
+5931 IF N<>65 THEN 5940
+5932 IF RND(1)<0.5 THEN 6130: REM 'A' skips movement half the time
 5935 REM === Calculate direction to player ===
 5940 D=C%-L:I=M%-O: REM D=dx, I=dy from monster to player
 5950 IF (D=0) AND (I=0) THEN 6130: REM Already on player, don't move
@@ -423,9 +425,9 @@
 
 6500 REM === GET MONSTER ATTACK POWER ===
 6505 REM Returns attack success W% and damage D% based on monster type N
-6510 W%=50:D%=5: REM Default: 50% hit chance, 5 damage
+6510 W%=50:D%=10+Q: REM Default hit chance and level-based damage
 6520 IF (N=36) OR (N=38) THEN W%=100: REM '$' or '&': always hits
-6530 IF (N=91) OR (N=77) THEN D%=10: REM '[' or 'M': strong (10 damage)
+6530 IF (N<>91) AND (N<>77) THEN D%=INT(D%/2): REM Other monsters deal half damage
 6540 RETURN
 
 6600 REM === GET MONSTER DEATH CHANCE ===
@@ -446,17 +448,22 @@
 6760 IF (L<>C%) OR (O<>M%) THEN 6860: REM If not at attack position, skip
 6765 REM === Monster found, calculate kill chance ===
 6770 GOSUB 6600: REM Get monster death chance W%
+6771 IF W%=0 THEN RETURN: REM Monster cannot be killed
 6772 S%=9:GOSUB 9100:I%=PEEK(T%): REM Read equipped weapon
+6773 W%=W%+X: REM Add one percentage point per XP
 6774 IF I%=116 THEN W%=INT(W%*120/100): REM 't': +20%
 6775 IF I%=106 THEN W%=INT(W%*150/100): REM 'j': +50%
 6776 IF I%=107 THEN W%=W%*2: REM 'k': +100%
-6780 IF W%=0 THEN RETURN: REM Monster cannot be killed
+6780 IF W%>100 THEN W%=100: REM Cap kill chance at 100%
 6790 IF INT(RND(1)*100)+1>W% THEN RETURN: REM Roll for kill success
 6795 REM === Monster killed ===
 6800 X%=C%:Y%=M%:GOSUB 9000:POKE T%,32: REM Clear monster from screen
 6810 S%=A%:F%=1:GOSUB 9200:POKE T%,0: REM Clear monster X (marks as dead)
 6820 S%=A%:F%=2:GOSUB 9200:POKE T%,0: REM Clear monster Y
 6830 S%=A%:F%=3:GOSUB 9200:POKE T%,0: REM Clear monster type
+6832 IF (N=115) OR (N=125) OR (N=109) OR (N=36) THEN X=X+1: REM s, }, m, $
+6834 IF (N=83) OR (N=91) OR (N=77) THEN X=X+5: REM S, [, M
+6836 GOSUB 3400: REM Update experience display
 6840 W%=1: REM Mark success
 6850 RETURN
 6860 NEXT A%: REM Next monster
@@ -535,9 +542,8 @@
 7540 RETURN
 
 7600 REM === PICK UP GOLD ===
-7605 REM Gold (.) gives 1-10 gold pieces
-7610 A%=1+INT(RND(1)*10): REM Random 1-10 gold
-7620 Z=Z+A%: REM Add to player's total gold
+7605 REM Gold (.) gives 1 gold pieces
+7610 IF Z<99 THEN Z=Z+1: REM Add to player's total gold
 7630 GOSUB 3400: REM Update status display
 7640 B%=32: REM Clear gold from ground
 7650 RETURN
@@ -545,9 +551,9 @@
 7700 REM === USE INVENTORY ITEM ===
 7710 S%=ASC(K$)-48:GOSUB 9100:A%=PEEK(T%):W%=0
 7720 IF (A%<>111) AND (A%<>113) AND (A%<>42) THEN GOSUB 9000:RETURN
-7730 IF A%=111 THEN H=H+10: REM Bread
-7740 IF A%=113 THEN H=H+25: REM Steak
-7745 IF A%=42 THEN H=H+50: REM First aid
+7730 IF A%=111 THEN H=H+5: REM Bread
+7740 IF A%=113 THEN H=H+10: REM Steak
+7745 IF A%=42 THEN H=H+20: REM First aid
 7750 POKE T%,32: REM Consume item
 7760 PRINT CUR(8+S%,35)CHR$(135)" ";
 7770 W%=1:GOSUB 3400:GOSUB 9000:RETURN

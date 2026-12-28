@@ -50,6 +50,13 @@ användas. Guld ger poäng.
 
 # Monster
 
+Att döda s, å, m eller ¤ ger 1 XP; S, Ä eller M ger 5 XP. XP är begränsad
+till 99. Varje XP ökar chansen att döda ett monster med en procentenhet
+före vapenbonus, upp till högst 100 %. A kan fortfarande inte dödas.
+
+Monster orsakar 10 plus nivån i skada. Alla utom Ä och M orsakar hälften,
+avrundat nedåt.
+
 * s Liten orm
 * S Stor orm                     Du blir förgiftad om du blir biten 
 * Ä En vakt med två huvuden
