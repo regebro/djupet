@@ -4,7 +4,6 @@
 40 REM H = Health (0-99), X = Experience, V = Poison status
 45 REM Z = Gold, Q = Quest level (1-10)
 40 H=99:X=1:V=0:Z=0:Q=1
-47 DIM A%(959): REM Screen backup for in-game help
 49 PRINT CHR$(12):GOSUB 8000: REM Show instructions while the first level is generated
 50 GOSUB 1000: REM Create random dungeon level
 55 GOSUB 8400: REM Wait for the player before drawing the level
@@ -296,7 +295,7 @@
 5060 GET K$: REM Wait for keypress
 5070 IF K$="" THEN 5060: REM Loop if no key
 5075 REM === Handle special keys ===
-5076 IF (K$="H") OR (K$="h") THEN GOSUB 8500:GOTO 5060: REM Help does not take a turn
+5076 IF (ASC(K$)>=49) AND (ASC(K$)<=56) THEN 5350: REM Use inventory slot 1-8
 5080 IF K$<>CHR$(13) THEN 5110: REM CHR(13) = Enter key
 5090 IF B%=69 THEN GOSUB 7400: REM If on exit (E), go to next level
 5100 GOTO 5330: REM End turn without moving
@@ -329,6 +328,9 @@
 5320 POKE T%,93: REM Draw player on new tile
 5330 GOSUB 5800: REM Update monsters
 5340 GOTO 5060: REM Next input
+5350 GOSUB 7700: REM Try to use the selected inventory item
+5360 IF W%=1 THEN 5330: REM Using an item takes a turn
+5370 GOTO 5060: REM Empty or unusable slot
 
 5500 REM === SPAWN THREE MONSTERS ===
 5505 REM Store monster character set: s S [ } A M m $ &
@@ -540,6 +542,16 @@
 7640 B%=32: REM Clear gold from ground
 7650 RETURN
 
+7700 REM === USE INVENTORY ITEM ===
+7710 S%=ASC(K$)-48:GOSUB 9100:A%=PEEK(T%):W%=0
+7720 IF (A%<>111) AND (A%<>113) AND (A%<>42) THEN GOSUB 9000:RETURN
+7730 IF A%=111 THEN H=H+10: REM Bread
+7740 IF A%=113 THEN H=H+25: REM Steak
+7745 IF A%=42 THEN H=H+50: REM First aid
+7750 POKE T%,32: REM Consume item
+7760 PRINT CUR(8+S%,35)CHR$(135)" ";
+7770 W%=1:GOSUB 3400:GOSUB 9000:RETURN
+
 7900 REM === PLAYER DIES ===
 7905 REM Game over - player health reached 0
 7910 PRINT CUR(22,32)"DU DOG";
@@ -556,7 +568,7 @@
 8030 PRINT
 8040 PRINT "G} eller attackera med:"
 8050 PRINT "E Upp  X Ner  S V{nster  D H|ger"
-8060 PRINT "H Visa denna hj{lp"
+8060 PRINT "1-8 Anv{nd sak i inventariet"
 8070 PRINT
 8090 PRINT "Saker (Plocka med P):  Monster:"
 8100 PRINT "o Br|d                 s Liten Orm"
@@ -578,23 +590,6 @@
 8420 GET K$
 8430 IF K$="" THEN 8420
 8440 RETURN
-
-8500 REM === SHOW HELP WITHOUT CHANGING THE LEVEL ===
-8510 FOR C%=0 TO 23
-8520 FOR M%=0 TO 39
-8525 REM Save current screen to hidden buffer
-8530 A%(C%*40+M%)=PEEK(31744+INT(C%/8)*40+(C%-INT(C%/8)*8)*128+M%)
-8535 POKE 31744+INT(C%/8)*40+(C%-INT(C%/8)*8)*128+M%,32
-8540 NEXT M%
-8550 NEXT C%
-8560 GOSUB 8000
-8570 GOSUB 8400
-8580 FOR C%=0 TO 23
-8590 FOR M%=0 TO 39
-8600 POKE 31744+INT(C%/8)*40+(C%-INT(C%/8)*8)*128+M%,A%(C%*40+M%)
-8610 NEXT M%
-8620 NEXT C%
-8630 RETURN
 
 9000 REM === CALCULATE SCREEN ADDRESS FROM X%,Y% ===
 9005 REM ABC80 video memory layout: 31744 is base address

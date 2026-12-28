@@ -15,23 +15,23 @@ Personen kan ta skada, vara hungrig.
 
 # Styrning
 
-Hjälpen visas medan första nivån skapas och kan sedan öppnas med H utan att
-förbruka en omgång. Tryck valfri tangent för att stänga den.
+Hjälpen visas medan första nivån skapas. Tryck valfri tangent för att stänga den.
 
 * E/X/S/D: gå upp/ned/vänster/höger. Gå mot ett monster för att attackera.
 * P: plocka upp saken du står på.
+* 1–8: använd föremålet på motsvarande inventarieplats.
 * Enter: gå ned när du står på trappan E. Efter nivå 10 vinner du.
 
 Vapen och sköldar utrustas vid upphämtning och ersätter tidigare utrustning.
-Övriga föremål nedan beskriver planerad funktionalitet: de som finns i spelet
-kan plockas upp, men kan ännu inte användas. Guld ger poäng.
+Mat och första hjälpen återställer hälsa. Övriga föremål nedan beskriver planerad
+funktionalitet: de som finns i spelet kan plockas upp, men kan ännu inte
+användas. Guld ger poäng.
 
 # Saker du kan plocka upp
 
-* o Bröd                         Minskar hungern
-* q Stek                         Minskar hungern
-* * Första hjälpen               Minskar skadorna
-* f Nyckel                       Öppnar låsta saker. Engångs.
+* o Bröd                         Återställer 10 HP
+* q Stek                         Återställer 25 HP
+* * Första hjälpen               Återställer 50 HP
 * I Skriftrulle med magi         Olika effekter
 * d Flaska med en magisk dryck   Olika effekter
 * . Guld                         Guld är Poäng
@@ -44,9 +44,6 @@ kan plockas upp, men kan ännu inte användas. Guld ger poäng.
 
 # Andra saker
 
-* D Skattkista (låst)            Öppnas med nyckel ersätts då med nåt annat
-* X Utlöst fälla                 Outlösta fällor syns ej
-* H Karta                        Visar hela nivån
 * F Trappan där du kom           Du kan inte gå upp
 * E Trappan till nästa nivå      
 
@@ -65,10 +62,9 @@ kan plockas upp, men kan ännu inte användas. Guld ger poäng.
 
 # Drycker
 
-1. Magiskt öga                  Du ser var alla monster är i 20 omgångar
-2. Heligt vatten                Tar bort alla skador
-3. Odens kraft                  Gör dig starkare
-4. Lokattens essens             Gör dig osynlig
+1. Heligt vatten                Tar bort alla skador
+2. Odens kraft                  Gör dig starkare
+3. Lokattens essens             Gör dig osynlig
 
 
 # Skriftrullar

@@ -14,6 +14,7 @@ The display looks like ¤, but for all intents and purposes it's a $.
 
 ## Screen Handling
 
+- Use `PRINT`; `?` is not supported as a shorthand.
 - Clear the screen with: `PRINT CHR$(12)`.
 - Text cursor placement uses `CUR(Row,Col)` in print statements.
   - `Row` is vertical and ranges `0..23`.
