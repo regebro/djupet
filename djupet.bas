@@ -351,7 +351,13 @@
 5620 Y%=Q%(R%)+1+INT(RND(1)*(V%(R%)-2)): REM Random Y within room
 5630 GOSUB 9000: REM Get screen address
 5640 IF PEEK(T%)<>32 THEN 5690: REM If tile not empty, try again
-5645 REM === Place monster ===
+5641 IF (X%=P%(R%)+1) AND (PEEK(T%-1)=32) THEN 5690
+5642 IF (X%=P%(R%)+U%(R%)-2) AND (PEEK(T%+1)=32) THEN 5690
+5643 W%=0: REM Check wall tiles directly above or below
+5644 IF Y%=Q%(R%)+1 THEN Y%=Y%-1:GOSUB 5720:Y%=Y%+1
+5645 IF Y%=Q%(R%)+V%(R%)-2 THEN Y%=Y%+1:GOSUB 5720:Y%=Y%-1
+5646 IF W%=1 THEN 5690: REM Retry if adjacent to a doorway
+5647 IF (Y%=Q%(R%)+1) OR (Y%=Q%(R%)+V%(R%)-2) THEN GOSUB 9000
 5650 POKE T%,ASC(C$): REM Display monster character on screen
 5660 F%=1:GOSUB 9200:POKE T%,X%: REM Store monster X position in hidden memory
 5670 F%=2:GOSUB 9200:POKE T%,Y%: REM Store monster Y position in hidden memory
@@ -359,6 +365,10 @@
 5690 NEXT D%: REM Try next position
 5700 NEXT S%: REM Next monster
 5710 RETURN
+
+5720 REM === CHECK WALL TILE FOR DOORWAY ===
+5730 GOSUB 9000:IF PEEK(T%)=32 THEN W%=1
+5740 RETURN
 
 5800 REM === MOVE MONSTERS ONE STEP TOWARD PLAYER ===
 5805 REM If player and monsters in same room, monsters pathfind toward player
