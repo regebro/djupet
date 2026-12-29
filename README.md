@@ -22,6 +22,10 @@ Hjälpen visas medan första nivån skapas. Tryck valfri tangent för att stäng
 * 1–8: använd föremålet på motsvarande inventarieplats.
 * Enter: gå ned när du står på trappan E. Efter nivå 10 vinner du.
 
+Föremål, guld och trappor du står på visas i statuspanelen.
+Vid strid visas `HA!` när du dödar ett monster och `AJ!` när du förlorar
+hälsa. Om båda händer samtidigt visas `AJ!`.
+
 Vapen och sköldar utrustas vid upphämtning och ersätter tidigare utrustning.
 Mat och första hjälpen återställer hälsa. Drycker och skriftrullar har
 slumpmässiga effekter. Guld ger poäng.

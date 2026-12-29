@@ -4,6 +4,7 @@
 40 REM H = Health (0-99), X = Experience, V = Poison status
 45 REM Z = Gold, Q = Quest level (1-10)
 40 H=99:X=1:V=0:Z=0:Q=1
+46 S$="": REM Pending combat status
 49 PRINT CHR$(12):GOSUB 8000: REM Show instructions while the first level is generated
 50 GOSUB 1000: REM Create random dungeon level
 55 GOSUB 8400: REM Wait for the player before drawing the level
@@ -199,17 +200,17 @@
 
 3200 REM === DRAW INVENTORY DISPLAY ===
 3205 REM Display inventory slots 1-8 and dedicated weapon and armor slots
-3210 PRINT CUR(8,32)"INV": REM Inventory header
+3210 PRINT CUR(6,32)"INV": REM Inventory header
 3220 FOR S%=1 TO 8: REM Slots 1-8 are for general inventory
-3230 R%=8+S%: REM Calculate display row
+3230 R%=6+S%: REM Calculate display row
 3250 GOSUB 9100:A%=PEEK(T%): REM Get item character from hidden memory
 3260 N$=CHR$(48+S%):PRINT CUR(R%,32)CHR$(135)N$": "CHR$(A%);: REM Display slot and item
 3270 PRINT CUR(R%,38)CHR$(151)"j": REM Right border
 3280 NEXT S%
-3285 S%=9:GOSUB 9100:A%=PEEK(T%):PRINT CUR(18,32)"VAPEN  j";
-3286 PRINT CUR(19,32)CHR$(135)CHR$(A%);:PRINT CUR(19,38)CHR$(151)"j"
-3287 S%=10:GOSUB 9100:A%=PEEK(T%):PRINT CUR(20,32)"SK\LD  j";
-3288 PRINT CUR(21,32)CHR$(135)CHR$(A%);:PRINT CUR(21,38)CHR$(151)"j"
+3285 S%=9:GOSUB 9100:A%=PEEK(T%):PRINT CUR(16,32)"VAPEN  j";
+3286 PRINT CUR(17,32)CHR$(135)CHR$(A%);:PRINT CUR(17,38)CHR$(151)"j"
+3287 S%=10:GOSUB 9100:A%=PEEK(T%):PRINT CUR(18,32)"SK\LD  j";
+3288 PRINT CUR(19,32)CHR$(135)CHR$(A%);:PRINT CUR(19,38)CHR$(151)"j"
 3290 RETURN
 
 3300 REM === CLEAR HIDDEN INVENTORY STORAGE ===
@@ -248,18 +249,18 @@
 
 4000 REM === PLACE RANDOM ITEMS IN DUNGEON ===
 4005 REM Distribute various items throughout rooms with different probabilities
-4010 C$="o":P%=50:GOSUB 4200: REM 'o' = Br|d, 50% chance
+4010 C$="o":P%=40:GOSUB 4200: REM 'o' = Br|d, 50% chance
 4020 C$="q":P%=30:GOSUB 4200: REM 'q' = Stek, 30% chance
-4030 C$="*":P%=80:GOSUB 4200: REM '*' = F|rsta hj{lp, 80% chance
-4040 C$="I":P%=80:GOSUB 4200: REM 'I' = Skriftrulle, 80% chance
-4050 C$="d":P%=80:GOSUB 4200: REM 'd' = Dryck, 80% chance
+4030 C$="*":P%=50:GOSUB 4200: REM '*' = F|rsta hj{lp, 80% chance
+4040 C$="I":P%=50:GOSUB 4200: REM 'I' = Skriftrulle, 80% chance
+4050 C$="d":P%=50:GOSUB 4200: REM 'd' = Dryck, 80% chance
 4060 C$="t":P%=20:GOSUB 4200: REM 't' = Litet Sv{rd, 20% chance
 4070 C$="T":P%=5:GOSUB 4200: REM 'T' = Stort Sv{rd, 5% chance
 4080 C$="k":P%=2:GOSUB 4200: REM 'k' = Spikklubba, 2% chance
 4090 C$="O":P%=20:GOSUB 4200: REM 'O' = L{dersk|ld, 20% chance
 4100 C$="0":P%=5:GOSUB 4200: REM '0' = Tr{sk|ld, 5% chance
 4105 REM Place gold piles (.) randomly
-4110 G%=INT(RND(1)*5): REM 0-4 gold piles
+4110 G%=INT(RND(1)*8): REM 0-4 gold piles
 4120 C$="."
 4130 FOR A%=1 TO G%: REM Place each gold pile
 4140 R%=1+INT(RND(1)*N%): REM Random room
@@ -280,7 +281,7 @@
 4320 X%=P%(R%)+1+INT(RND(1)*(U%(R%)-2)): REM Random X within room
 4330 Y%=Q%(R%)+1+INT(RND(1)*(V%(R%)-2)): REM Random Y within room
 4340 GOSUB 9000: REM Calculate screen address
-4350 IF PEEK(T%)<>32 THEN 4360: REM Check if tile is empty (ASCII 32 = space)
+4350 IF PEEK(T%)<>32 THEN 4370: REM Retry if tile is not empty
 4360 POKE T%,ASC(C$):RETURN: REM Place item on empty tile
 4370 NEXT S%: REM Try next position
 4380 RETURN: REM Give up after 20 tries
@@ -292,6 +293,7 @@
 5030 GOSUB 9000: REM Calculate screen address
 5040 B%=PEEK(T%): REM Remember what's on current tile
 5050 POKE T%,93: REM Display player (] char = ASCII 93)
+5055 GOSUB 8800: REM Show item under player
 5060 GET K$: REM Wait for keypress
 5070 IF K$="" THEN 5060: REM Loop if no key
 5075 REM === Handle special keys ===
@@ -326,7 +328,7 @@
 5300 IF (V%=33) OR (V%=43) OR (V%=45) THEN X%=J%:Y%=K%:GOSUB 9000:POKE T%,93:GOTO 5330: REM Wall (!+-)
 5310 B%=V%: REM Remember what's under player
 5320 POKE T%,93: REM Draw player on new tile
-5330 GOSUB 5800: REM Update monsters
+5330 GOSUB 5800:GOSUB 8800: REM Update monsters and item status
 5340 GOTO 5060: REM Next input
 5350 GOSUB 7700: REM Try to use the selected inventory item
 5360 IF W%=1 THEN 5330: REM Using an item takes a turn
@@ -481,6 +483,7 @@
 7084 IF I%=79 THEN D%=INT(D%*80/100): REM 'O': -20%
 7086 IF I%=48 THEN D%=INT(D%*50/100): REM '0': -50%
 7090 H=H-D%: REM Deal damage to player health
+7092 IF D%>0 THEN S$="AJ"
 7095 IF H<1 THEN GOSUB 3400: REM End immediately after a lethal hit
 7100 NEXT A%: REM Next monster
 7110 GOSUB 3400: REM Update status display
@@ -496,11 +499,11 @@
 7240 RETURN: REM Not a pickup able item
 7250 C%=X%:M%=Y%:J%=B%:GOTO 7267: REM Save position and start general inventory search
 7255 C%=X%:M%=Y%:J%=B%:S%=9:GOSUB 9100:POKE T%,B%: REM Put weapon in slot 9
-7256 PRINT CUR(19,32)CHR$(135)CHR$(B%);:PRINT CUR(19,38)CHR$(151)"j";
+7256 PRINT CUR(17,32)CHR$(135)CHR$(B%);:PRINT CUR(17,38)CHR$(151)"j";
 7257 B%=32:X%=C%:Y%=M%:GOSUB 9000:POKE T%,93: REM Clear weapon and redraw player
 7258 RETURN
 7259 C%=X%:M%=Y%:J%=B%:S%=10:GOSUB 9100:POKE T%,B%: REM Put armor in slot 10
-7260 PRINT CUR(21,32)CHR$(135)CHR$(B%);:PRINT CUR(21,38)CHR$(151)"j";
+7260 PRINT CUR(19,32)CHR$(135)CHR$(B%);:PRINT CUR(19,38)CHR$(151)"j";
 7265 B%=32:X%=C%:Y%=M%:GOSUB 9000:POKE T%,93: REM Clear armor and redraw player
 7266 RETURN
 7267 FOR S%=1 TO 8: REM Search for empty general inventory slot
@@ -509,7 +512,7 @@
 7290 IF PEEK(T%)<>32 THEN 7360: REM If slot occupied, try next
 7295 REM === Add item to inventory ===
 7300 POKE T%,B%: REM Store item in hidden memory
-7310 R%=8+S%:PRINT CUR(R%,35)CHR$(135)CHR$(B%);: REM Display item in inventory slot
+7310 R%=6+S%:PRINT CUR(R%,35)CHR$(135)CHR$(B%);: REM Display item in inventory slot
 7320 PRINT CUR(R%,38)CHR$(151)"j";: REM Right border
 7330 B%=32: REM Clear item from ground
 7340 X%=C%:Y%=M%:GOSUB 9000:POKE T%,93: REM Redraw player
@@ -552,7 +555,7 @@
 7740 IF A%=113 THEN H=H+10: REM Steak
 7745 IF A%=42 THEN H=H+20: REM First aid
 7750 POKE T%,32: REM Consume item
-7760 PRINT CUR(8+S%,35)CHR$(135)" ";:PRINT CUR(8+S%,38)CHR$(151)"j";
+7760 PRINT CUR(6+S%,35)CHR$(135)" ";:PRINT CUR(6+S%,38)CHR$(151)"j";
 7762 IF A%=100 THEN GOSUB 7800: REM Potion
 7764 IF A%=73 THEN GOSUB 8500: REM Scroll
 7770 W%=1:GOSUB 3400:GOSUB 9000:RETURN
@@ -620,7 +623,7 @@
 8625 S%=A%:F%=3:GOSUB 9200:POKE T%,0
 8626 GOSUB 9300
 8640 NEXT A%
-8650 X%=C%:Y%=M%:H=H-5-INT(RND(1)*6):RETURN
+8650 X%=C%:Y%=M%:H=H-5-INT(RND(1)*6):S$="AJ":RETURN
 
 8700 REM === SCROLL TELEPORTS PLAYER ===
 8705 GOSUB 9400:C%=X%:M%=Y%:L=0:D%=1+INT(RND(1)*N%)
@@ -635,10 +638,27 @@
 8774 NEXT K%
 8780 NEXT A%
 8790 X%=C%:Y%=M%:GOSUB 9000
-8792 IF L=0 THEN PRINT CUR(22,32)CHR$(135)"FULLT";:PRINT CUR(22,38)CHR$(151)"j";:RETURN
+8792 IF L=0 THEN PRINT CUR(21,32)CHR$(135)"FULLT";:PRINT CUR(21,38)CHR$(151)"j";:RETURN
 8794 POKE T%,B%
 8796 X%=L:Y%=O:GOSUB 9000:B%=PEEK(T%):POKE T%,93
 8798 RETURN
+
+8800 REM === DISPLAY ITEM UNDER PLAYER ===
+8810 N$=""
+8820 IF B%=111 THEN N$="BR\D"
+8830 IF B%=113 THEN N$="STEK"
+8840 IF B%=42 THEN N$="PL]STER"
+8850 IF B%=73 THEN N$="RUNOR"
+8860 IF B%=100 THEN N$="DRYCK"
+8870 IF (B%=116) OR (B%=84) THEN N$="SV[RD"
+8880 IF (B%=79) OR (B%=48) THEN N$="SK\LD"
+8890 IF B%=107 THEN N$="KLUBBA"
+8892 IF B%=46 THEN N$="GULD"
+8894 IF (B%=69) OR (B%=70) THEN N$="TRAPPA"
+8895 IF S$<>"" THEN N$=S$:S$=""
+8900 PRINT CUR(22,32)"       ";
+8910 PRINT CUR(22,32)N$;
+8920 RETURN
 
 9000 REM === CALCULATE SCREEN ADDRESS FROM X%,Y% ===
 9005 REM ABC80 video memory layout: 31744 is base address
@@ -663,7 +683,8 @@
 9230 T%=31744+((T%-INT(T%/8)*8)*128)+120+INT(T%/8): REM Convert to screen address
 9240 RETURN
 
-9300 REM === AWARD EXPERIENCE FOR MONSTER TYPE N ===
+9300 REM === HANDLE MONSTER DEATH ===
+9305 S$="HAHA"
 9310 IF (N=115) OR (N=125) OR (N=109) OR (N=36) THEN X=X+1: REM s, }, m, $
 9320 IF (N=83) OR (N=91) OR (N=77) THEN X=X+5: REM S, [, M
 9330 RETURN

@@ -16,7 +16,9 @@ For the right-side status panel used in this project:
 - Row 2 shows XP.
 - Row 3 shows gold.
 - Row 5 shows condition text.
-- Row 8 shows `INV` and rows 9..18 show inventory slots `1..0`.
+- Row 6 shows `INV` and rows 7..14 show inventory slots `1..8`.
+- Rows 16..19 show the weapon and shield labels and equipped items.
+- Row 22 shows the item under the player.
 
 ## Current Gameplay Conventions
 
