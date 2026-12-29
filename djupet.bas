@@ -254,7 +254,7 @@
 4040 C$="I":P%=80:GOSUB 4200: REM 'I' = Skriftrulle, 80% chance
 4050 C$="d":P%=80:GOSUB 4200: REM 'd' = Dryck, 80% chance
 4060 C$="t":P%=20:GOSUB 4200: REM 't' = Litet Sv{rd, 20% chance
-4070 C$="j":P%=5:GOSUB 4200: REM 'j' = Stort Sv{rd, 5% chance
+4070 C$="T":P%=5:GOSUB 4200: REM 'T' = Stort Sv{rd, 5% chance
 4080 C$="k":P%=2:GOSUB 4200: REM 'k' = Spikklubba, 2% chance
 4090 C$="O":P%=20:GOSUB 4200: REM 'O' = L{dersk|ld, 20% chance
 4100 C$="0":P%=5:GOSUB 4200: REM '0' = Tr{sk|ld, 5% chance
@@ -320,7 +320,7 @@
 5250 IF (V%=115) OR (V%=83) OR (V%=91) OR (V%=125) OR (V%=65) THEN GOSUB 6700:GOTO 5280: REM Monster attack
 5260 IF (V%=77) OR (V%=109) OR (V%=36) OR (V%=38) THEN GOSUB 6700:GOTO 5280: REM Monster attack
 5270 GOTO 5300: REM Tile is walkable
-5280 IF W%=1 THEN V%=32:GOTO 5300: REM Monster killed during attack
+5280 IF W%=1 THEN V%=32:GOSUB 9000:GOTO 5300: REM Restore destination address after kill
 5290 X%=J%:Y%=K%:GOSUB 9000:POKE T%,93:GOTO 5330: REM Move blocked, return to old position
 5295 REM === Can't walk through walls ===
 5300 IF (V%=33) OR (V%=43) OR (V%=45) THEN X%=J%:Y%=K%:GOSUB 9000:POKE T%,93:GOTO 5330: REM Wall (!+-)
@@ -361,11 +361,7 @@
 5800 REM === MOVE MONSTERS ONE STEP TOWARD PLAYER ===
 5805 REM If player and monsters in same room, monsters pathfind toward player
 5810 C%=X%:M%=Y%:J%=B%: REM Save player position and tile content
-5820 R%=0: REM R% = current room containing player
-5825 REM === Find which room player is in ===
-5830 FOR A%=1 TO N%: REM Check each room
-5840 IF (C%>P%(A%)) AND (C%<P%(A%)+U%(A%)-1) AND (M%>Q%(A%)) AND (M%<Q%(A%)+V%(A%)-1) THEN R%=A%
-5850 NEXT A%
+5820 GOSUB 9400: REM Find the room containing the player
 5860 IF R%=0 THEN 6150: REM If player not in any room, skip monster movement
 5865 REM === Move each of 3 monsters ===
 5870 FOR A%=1 TO 3: REM For each monster
@@ -408,6 +404,7 @@
 6305 REM Checks if destination is walkable, updates position if valid, sets W%=1 if moved
 6310 W%=0: REM W% flags successful move
 6320 IF (G%=L) AND (K%=O) THEN RETURN: REM No movement
+6325 IF (G%=C%) AND (K%=M%) THEN RETURN: REM Player occupies destination
 6330 IF (G%<=P%(R%)) OR (G%>=P%(R%)+U%(R%)-1) THEN RETURN: REM Out of room bounds
 6340 IF (K%<=Q%(R%)) OR (K%>=Q%(R%)+V%(R%)-1) THEN RETURN: REM Out of room bounds
 6345 REM === Check if destination is empty ===
@@ -425,7 +422,7 @@
 
 6500 REM === GET MONSTER ATTACK POWER ===
 6505 REM Returns attack success W% and damage D% based on monster type N
-6510 W%=50:D%=10+Q: REM Default hit chance and level-based damage
+6510 W%=50:D%=10+2*Q: REM Default hit chance and level-based damage
 6520 IF (N=36) OR (N=38) THEN W%=100: REM '$' or '&': always hits
 6530 IF (N<>91) AND (N<>77) THEN D%=INT(D%/2): REM Other monsters deal half damage
 6540 RETURN
@@ -450,19 +447,19 @@
 6770 GOSUB 6600: REM Get monster death chance W%
 6771 IF W%=0 THEN RETURN: REM Monster cannot be killed
 6772 S%=9:GOSUB 9100:I%=PEEK(T%): REM Read equipped weapon
-6773 W%=W%+X: REM Add one percentage point per XP
-6774 IF I%=116 THEN W%=INT(W%*120/100): REM 't': +20%
-6775 IF I%=106 THEN W%=INT(W%*150/100): REM 'j': +50%
-6776 IF I%=107 THEN W%=W%*2: REM 'k': +100%
-6780 IF W%>100 THEN W%=100: REM Cap kill chance at 100%
+6773 W%=W%+INT(X/5)-2*(Q-1): REM XP bonus and level penalty
+6774 IF I%=116 THEN W%=W%+5: REM 't': +5 percentage points
+6775 IF I%=84 THEN W%=W%+10: REM 'T': +10 percentage points
+6776 IF I%=107 THEN W%=W%+15: REM 'k': +15 percentage points
+6778 IF W%<5 THEN W%=5: REM Floor kill chance at 5%
+6780 IF W%>95 THEN W%=95: REM Cap kill chance at 95%
 6790 IF INT(RND(1)*100)+1>W% THEN RETURN: REM Roll for kill success
 6795 REM === Monster killed ===
 6800 X%=C%:Y%=M%:GOSUB 9000:POKE T%,32: REM Clear monster from screen
 6810 S%=A%:F%=1:GOSUB 9200:POKE T%,0: REM Clear monster X (marks as dead)
 6820 S%=A%:F%=2:GOSUB 9200:POKE T%,0: REM Clear monster Y
 6830 S%=A%:F%=3:GOSUB 9200:POKE T%,0: REM Clear monster type
-6832 IF (N=115) OR (N=125) OR (N=109) OR (N=36) THEN X=X+1: REM s, }, m, $
-6834 IF (N=83) OR (N=91) OR (N=77) THEN X=X+5: REM S, [, M
+6832 GOSUB 9300: REM Award experience for the monster
 6836 GOSUB 3400: REM Update experience display
 6840 W%=1: REM Mark success
 6850 RETURN
@@ -494,7 +491,7 @@
 7210 IF B%=46 THEN GOSUB 7600:RETURN: REM If gold (.), handle separately
 7215 REM Check if item is pickupable:
 7220 IF (B%=111) OR (B%=113) OR (B%=42) OR (B%=73) OR (B%=100) THEN 7250: REM 'o','q','*','I','d'
-7230 IF (B%=106) OR (B%=107) OR (B%=116) THEN GOTO 7255: REM 'j','k','t' go to weapon slot
+7230 IF (B%=84) OR (B%=107) OR (B%=116) THEN GOTO 7255: REM 'T','k','t' go to weapon slot
 7232 IF (B%=79) OR (B%=48) THEN GOTO 7259: REM 'O','0' go to armor slot
 7240 RETURN: REM Not a pickup able item
 7250 C%=X%:M%=Y%:J%=B%:GOTO 7267: REM Save position and start general inventory search
@@ -550,13 +547,19 @@
 
 7700 REM === USE INVENTORY ITEM ===
 7710 S%=ASC(K$)-48:GOSUB 9100:A%=PEEK(T%):W%=0
-7720 IF (A%<>111) AND (A%<>113) AND (A%<>42) THEN GOSUB 9000:RETURN
+7720 IF (A%<>111) AND (A%<>113) AND (A%<>42) AND (A%<>100) AND (A%<>73) THEN GOSUB 9000:RETURN
 7730 IF A%=111 THEN H=H+5: REM Bread
 7740 IF A%=113 THEN H=H+10: REM Steak
 7745 IF A%=42 THEN H=H+20: REM First aid
 7750 POKE T%,32: REM Consume item
-7760 PRINT CUR(8+S%,35)CHR$(135)" ";
+7760 PRINT CUR(8+S%,35)CHR$(135)" ";:PRINT CUR(8+S%,38)CHR$(151)"j";
+7762 IF A%=100 THEN GOSUB 7800: REM Potion
+7764 IF A%=73 THEN GOSUB 8500: REM Scroll
 7770 W%=1:GOSUB 3400:GOSUB 9000:RETURN
+
+7800 REM === USE POTION ===
+7810 IF RND(1)<0.2 THEN H=99:RETURN
+7820 X=X+5:RETURN
 
 7900 REM === PLAYER DIES ===
 7905 REM Game over - player health reached 0
@@ -582,7 +585,7 @@
 8120 PRINT "* F|rsta hj{lp         } Liten Vakt"
 8130 PRINT "I Skriftrulle          [ Tv}h|vdad Vakt"
 8140 PRINT "t Litet Sv{rd          A Od|dlig Zombie"
-8150 PRINT "j Stort Sv{rd          M Fult Monster"
+8150 PRINT "T Stort Sv{rd          M Fult Monster"
 8160 PRINT "k Spikklubba           m Litet Monster"
 8170 PRINT "O L{dersk|ld           $ Spindel"
 8180 PRINT "0 Tr{sk|ld             & Fladdermus"
@@ -596,6 +599,46 @@
 8420 GET K$
 8430 IF K$="" THEN 8420
 8440 RETURN
+
+8500 REM === USE SCROLL ===
+8510 IF RND(1)<0.5 THEN GOSUB 8550:RETURN
+8520 GOSUB 8700:RETURN
+
+8550 REM === SCROLL KILLS MONSTERS IN THE ROOM ===
+8555 GOSUB 9400:C%=X%:M%=Y%
+8560 IF R%=0 THEN 8650
+8570 FOR A%=1 TO 3
+8580 S%=A%:F%=1:GOSUB 9200:L=PEEK(T%)
+8590 IF L=0 THEN 8640
+8600 S%=A%:F%=2:GOSUB 9200:O=PEEK(T%)
+8610 IF (L<=P%(R%)) OR (L>=P%(R%)+U%(R%)-1) THEN 8640
+8620 IF (O<=Q%(R%)) OR (O>=Q%(R%)+V%(R%)-1) THEN 8640
+8621 S%=A%:F%=3:GOSUB 9200:N=PEEK(T%)
+8622 X%=L:Y%=O:GOSUB 9000:POKE T%,32
+8623 S%=A%:F%=1:GOSUB 9200:POKE T%,0
+8624 S%=A%:F%=2:GOSUB 9200:POKE T%,0
+8625 S%=A%:F%=3:GOSUB 9200:POKE T%,0
+8626 GOSUB 9300
+8640 NEXT A%
+8650 X%=C%:Y%=M%:H=H-5-INT(RND(1)*6):RETURN
+
+8700 REM === SCROLL TELEPORTS PLAYER ===
+8705 GOSUB 9400:C%=X%:M%=Y%:L=0:D%=1+INT(RND(1)*N%)
+8710 FOR A%=1 TO N%
+8720 G%=D%+A%-1:IF G%>N% THEN G%=G%-N%
+8730 IF G%=R% THEN 8780
+8740 FOR K%=Q%(G%)+1 TO Q%(G%)+V%(G%)-2
+8750 FOR J%=P%(G%)+1 TO P%(G%)+U%(G%)-2
+8760 X%=J%:Y%=K%:GOSUB 9000
+8770 IF PEEK(T%)=32 THEN L=X%:O=Y%:J%=P%(G%)+U%(G%)-2:K%=Q%(G%)+V%(G%)-2:A%=N%
+8772 NEXT J%
+8774 NEXT K%
+8780 NEXT A%
+8790 X%=C%:Y%=M%:GOSUB 9000
+8792 IF L=0 THEN PRINT CUR(22,32)CHR$(135)"FULLT";:PRINT CUR(22,38)CHR$(151)"j";:RETURN
+8794 POKE T%,B%
+8796 X%=L:Y%=O:GOSUB 9000:B%=PEEK(T%):POKE T%,93
+8798 RETURN
 
 9000 REM === CALCULATE SCREEN ADDRESS FROM X%,Y% ===
 9005 REM ABC80 video memory layout: 31744 is base address
@@ -619,3 +662,15 @@
 9220 T%=10+((S%-1)*3)+F%-1: REM T% = byte offset (0-8)
 9230 T%=31744+((T%-INT(T%/8)*8)*128)+120+INT(T%/8): REM Convert to screen address
 9240 RETURN
+
+9300 REM === AWARD EXPERIENCE FOR MONSTER TYPE N ===
+9310 IF (N=115) OR (N=125) OR (N=109) OR (N=36) THEN X=X+1: REM s, }, m, $
+9320 IF (N=83) OR (N=91) OR (N=77) THEN X=X+5: REM S, [, M
+9330 RETURN
+
+9400 REM === FIND PLAYER'S ROOM ===
+9410 R%=0
+9420 FOR A%=1 TO N%
+9430 IF (X%>P%(A%)) AND (X%<P%(A%)+U%(A%)-1) AND (Y%>Q%(A%)) AND (Y%<Q%(A%)+V%(A%)-1) THEN R%=A%
+9440 NEXT A%
+9450 RETURN

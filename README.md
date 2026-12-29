@@ -23,21 +23,20 @@ Hjälpen visas medan första nivån skapas. Tryck valfri tangent för att stäng
 * Enter: gå ned när du står på trappan E. Efter nivå 10 vinner du.
 
 Vapen och sköldar utrustas vid upphämtning och ersätter tidigare utrustning.
-Mat och första hjälpen återställer hälsa. Övriga föremål nedan beskriver planerad
-funktionalitet: de som finns i spelet kan plockas upp, men kan ännu inte
-användas. Guld ger poäng.
+Mat och första hjälpen återställer hälsa. Drycker och skriftrullar har
+slumpmässiga effekter. Guld ger poäng.
 
 # Saker du kan plocka upp
 
-* o Bröd                         Återställer 10 HP
-* q Stek                         Återställer 25 HP
-* * Första hjälpen               Återställer 50 HP
+* o Bröd                         Återställer 5 HP
+* q Stek                         Återställer 10 HP
+* * Första hjälpen               Återställer 20 HP
 * I Skriftrulle med magi         Olika effekter
 * d Flaska med en magisk dryck   Olika effekter
 * . Guld                         Guld är Poäng
-* t Ett litet svärd              Inte kraftigt, men exakt
-* j Ett stort svärd              Tungt, du missar oftare
-* k Spikklubba                   Effektivt och exakt
+* t Ett litet svärd              Bättre än inget
+* T Ett stort svärd              Ett bra svärd
+* k Spikklubba                   Mycket bättre än svärd
 * O Lädersköld                   Ger lite skydd mot attacker
 * 0 Träsköld                     Ger mer skydd mot attacker
 
@@ -51,17 +50,19 @@ användas. Guld ger poäng.
 # Monster
 
 Att döda s, å, m eller ¤ ger 1 XP; S, Ä eller M ger 5 XP. XP är begränsad
-till 99. Varje XP ökar chansen att döda ett monster med en procentenhet
-före vapenbonus, upp till högst 100 %. A kan fortfarande inte dödas.
+till 99. Chansen att döda ökar med en procentenhet per 5 XP och minskar med
+två procentenheter per nivå efter den första. Vapen ger ytterligare 5 (t),
+10 (T) eller 15 (k) procentenheter. Chansen är minst 5 % och högst 95 %;
+A kan bara dödas med skriftrullens tryckvåg.
 
-Monster orsakar 10 plus nivån i skada. Alla utom Ä och M orsakar hälften,
+Monster orsakar 10 plus två gånger nivån i skada. Alla utom Ä och M orsakar hälften,
 avrundat nedåt.
 
 * s Liten orm
 * S Stor orm                     Du blir förgiftad om du blir biten 
 * Ä En vakt med två huvuden
 * å En mycket liten vakt
-* A Huvudlös zombie              Kan inte dödas, du måste fly
+* A Huvudlös zombie              Kan bara dödas av tryckvågen
 * M Obeskrivbart fult monster
 * m Ett litet gulligt monster
 * ¤ En fyrbent spindel           Du blir förgiftad om du blir biten
@@ -70,12 +71,13 @@ avrundat nedåt.
 # Drycker
 
 1. Heligt vatten                Tar bort alla skador
-2. Odens kraft                  Gör dig starkare
-3. Lokattens essens             Gör dig osynlig
+2. Odens kraft                  5 XP
 
 
 # Skriftrullar
 
-1. Antiochs besvärjelse         Tryckvåg som skadar alla monster inom 10 steg
-2. Thanatos dikt                Gör att alla monster flyr i 20 omgångar
-3. Hermods vind                 Du rör dig dubbelt så snabbt i 20 omgångar
+En skriftrulle har två lika sannolika effekter:
+
+1. Antiochs besvärjelse dödar alla monster i rummet och ger vanlig XP, men
+   skadar dig med 5–10 HP. Utanför ett rum skadar den bara dig.
+2. Hermods vind flyttar dig till en tom ruta i ett annat rum.
