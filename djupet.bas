@@ -566,12 +566,18 @@
 
 7900 REM === PLAYER DIES ===
 7905 REM Game over - player health reached 0
-7910 PRINT CUR(22,32)"DU DOG";
+7910 PRINT CHR$(12)
+7915 PRINT "Du dog! Vad kass du {r. Sk{ms!"
 7920 END
 
 7950 REM === PLAYER WINS ===
 7955 REM Reached level 10 and descended past it
-7960 PRINT CUR(22,32)"DU VANN";
+7960 PRINT CHR$(12)
+7961 PRINT "Du klarade dig! Du har ";
+7962 IF Z>=10 THEN PRINT CHR$(48+INT(Z/10));
+7963 PRINT CHR$(48+Z-10*INT(Z/10));" guldmynt och"
+7964 IF X>=10 THEN PRINT CHR$(48+INT(X/10));
+7965 PRINT CHR$(48+X-10*INT(X/10));" erfarenhetspo{ng!"
 7970 END
 
 8000 REM === DRAW INSTRUCTIONS ===
