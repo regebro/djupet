@@ -63,13 +63,13 @@ Monster orsakar 10 plus två gånger nivån i skada. Alla utom Ä och M orsakar 
 avrundat nedåt.
 
 * s Liten orm
-* S Stor orm                     Du blir förgiftad om du blir biten 
+* S Stor orm
 * Ä En vakt med två huvuden
 * å En mycket liten vakt
 * A Huvudlös zombie              Kan bara dödas av tryckvågen
 * M Obeskrivbart fult monster
 * m Ett litet gulligt monster
-* ¤ En fyrbent spindel           Du blir förgiftad om du blir biten
+* ¤ En fyrbent spindel
 * & En vampyrfladdermus          Svår att träffa
 
 # Drycker

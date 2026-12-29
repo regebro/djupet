@@ -9,13 +9,14 @@ For the right-side status panel used in this project:
 - When printing text or numbers onto a graphics row in the status panel, first switch that row to character mode with `CHR$(135)`.
 - After printing text or numbers on a status row, switch the row back to graphics mode with `CHR$(151)` and redraw the right-side vertical border using `"j"`.
 - Lines printed with `PRINT CUR(...)` should end with `;` to avoid an unnecessary carriage return.
+- Redraw only the status values that change; `GOSUB 3400` redraws all values when the panel is built.
+- `U$` caches the displayed row 22 text and is reset whenever the panel is rebuilt.
 
 ## Current Status Panel Layout
 
 - Row 1 shows HP.
 - Row 2 shows XP.
 - Row 3 shows gold.
-- Row 5 shows condition text.
 - Row 6 shows `INV` and rows 7..14 show inventory slots `1..8`.
 - Rows 16..19 show the weapon and shield labels and equipped items.
 - Row 22 shows the item under the player.
@@ -35,8 +36,6 @@ For the right-side status panel used in this project:
 - `H` is HP and should stay within `1..99`; if it reaches `0`, the player loses.
 - `X` is XP and should stay within `1..99`.
 - `U` is the hungry flag.
-- `V` is the poisoned flag.
-- Condition text on row 5 is blank for normal, `SV[LT` for hungry, `GIFT` for poisoned, and `SJUK` for hungry plus poisoned.
 - `Z` is the current gold total.
 
 ## Roguelike Drawing Conventions Used

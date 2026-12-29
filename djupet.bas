@@ -1,9 +1,9 @@
 10 REM DJUPET ROUGELIKE F|R ABC80
 20 PRINT "Startar..."
 30 RANDOMIZE
-40 REM H = Health (0-99), X = Experience, V = Poison status
+35 REM H = Health (0-99), X = Experience
+40 H=99:X=1:Z=0:Q=1
 45 REM Z = Gold, Q = Quest level (1-10)
-40 H=99:X=1:V=0:Z=0:Q=1
 46 S$="": REM Pending combat status
 49 PRINT CHR$(12):GOSUB 8000: REM Show instructions while the first level is generated
 50 GOSUB 1000: REM Create random dungeon level
@@ -19,10 +19,13 @@
 1000 REM === DUNGEON GENERATION SUBROUTINE ===
 1010 N%=6: REM Create 6 rooms per level
 1015 REM Initialize arrays on first call:
+1016 IF D%=0 THEN DIM H%(5),L%(3),O%(3),N%(3)
 1020 IF D%=0 THEN DIM P%(N%),Q%(N%),U%(N%),V%(N%),Z%(N%,N%):D%=1
+1022 H%(1)=0: REM Invalidate cached room on each new dungeon
 1025 REM P%(K) = room K's X position, Q%(K) = room K's Y position
 1030 REM U%(K) = room K's width, V%(K) = room K's height
 1035 REM Z%(A%,B%) = 1 if rooms A% and B% are connected, 0 otherwise
+1036 REM H%(1-5) = cached room and bounds; L%, O%, N% arrays cache monsters
 1040 FOR A%=1 TO N%
 1045 FOR B%=1 TO N%
 1050 Z%(A%,B%)=0: REM Clear all connections
@@ -193,7 +196,6 @@
 3140 PRINT CUR(2,32)"XP"CHR$(135)"  "CHR$(151);: REM XP label
 3150 PRINT CUR(3,32)CHR$(135)"$  0"CHR$(151);: REM Gold label
 3151 PRINT CUR(4,32)"LV"CHR$(135)"  "CHR$(151);: REM Level label
-3152 PRINT CUR(5,32)"      ": REM Status line (effects/conditions)
 3155 GOSUB 3200: REM Draw inventory display
 3157 GOSUB 3400: REM Update status values
 3160 RETURN
@@ -222,30 +224,22 @@
 3350 NEXT S%
 3360 RETURN
 
-3400 REM === UPDATE STATUS DISPLAY ===
-3405 REM Display current health, experience, gold, level, and status effects
-3410 IF H>99 THEN H=99: REM Cap health at 99
-3420 IF X<1 THEN X=1: REM Floor experience at 1
-3430 IF X>99 THEN X=99: REM Cap experience at 99
-3440 IF Q<1 THEN Q=1: REM Floor level at 1
-3450 IF Q>10 THEN Q=10: REM Cap level at 10
-3460 IF H<1 THEN GOTO 7900: REM Game over if health reaches 0
-3465 PRINT CUR(1,34)CHR$(135)"   ";: REM Clear old health digits
-3470 PRINT CUR(1,34)CHR$(135)H;: REM Display health value
-3480 PRINT CUR(1,38)CHR$(151)"j";: REM Right border
-3490 PRINT CUR(2,34)CHR$(135)X;: REM Display experience value
-3500 PRINT CUR(2,38)CHR$(151)"j";: REM Right border
-3510 PRINT CUR(3,34)"   ";: REM Clear gold display area
-3520 PRINT CUR(3,35)Z;: REM Display gold value
-3530 PRINT CUR(3,38)CHR$(151)"j";: REM Right border
-3540 PRINT CUR(4,34)"  ";: REM Clear level display area
-3550 PRINT CUR(4,34)CHR$(135)Q;: REM Display level value
-3560 PRINT CUR(4,38)CHR$(151)"j";: REM Right border
-3570 PRINT CUR(5,32)"      ": REM Clear status line
-3575 REM Display poison status (V > 0 means poisoned)
-3580 IF V=0 THEN RETURN: REM No poison
-3590 PRINT CUR(5,32)"GIFT ": REM Display poison effect
-3620 RETURN
+3400 REM === DRAW ALL STATUS VALUES ===
+3405 GOSUB 3410:GOSUB 3450:GOSUB 3500:GOSUB 3560:RETURN
+3408 REM === UPDATE HEALTH ===
+3410 IF H<1 THEN GOTO 7900: REM Game over if health reaches 0
+3420 PRINT CUR(1,34)CHR$(135)H" ";: REM Display health value
+3430 PRINT CUR(1,38)CHR$(151)"j";:RETURN
+3440 REM === UPDATE EXPERIENCE ===
+3450 IF X>99 THEN X=99: REM Cap experience at 99
+3460 PRINT CUR(2,34)CHR$(135)X;: REM Display experience value
+3465 PRINT CUR(2,38)CHR$(151)"j";:RETURN
+3485 REM === UPDATE GOLD ===
+3500 PRINT CUR(3,35)Z" ";: REM Display gold value
+3510 PRINT CUR(3,38)CHR$(151)"j";:RETURN
+3525 REM === UPDATE LEVEL ===
+3560 PRINT CUR(4,34)CHR$(135)Q" ";: REM Display level value
+3565 PRINT CUR(4,38)CHR$(151)"j";:RETURN
 
 4000 REM === PLACE RANDOM ITEMS IN DUNGEON ===
 4005 REM Distribute various items throughout rooms with different probabilities
@@ -407,7 +401,8 @@
 6100 IF D>0 THEN G%=L+1: REM Move right
 6110 IF D<0 THEN G%=L-1: REM Move left
 6120 GOSUB 6300: REM Try secondary move
-6130 NEXT A%: REM Next monster
+6130 L%(A%)=L:O%(A%)=O:N%(A%)=N: REM Cache the monster after movement
+6132 NEXT A%: REM Next monster
 6140 GOSUB 7000: REM Check if monsters can attack player
 6150 X%=C%:Y%=M%:GOSUB 9000:POKE T%,93: REM Redraw player
 6160 RETURN
@@ -429,7 +424,7 @@
 6390 S%=A%:F%=1:GOSUB 9200:POKE T%,G%: REM Store new X
 6395 S%=A%:F%=2:GOSUB 9200:POKE T%,K%: REM Store new Y
 6396 L=G%:O=K%: REM Update local monster position
-6396 W%=1: REM Mark successful move
+6397 W%=1: REM Mark successful move
 6400 RETURN
 
 6500 REM === GET MONSTER ATTACK POWER ===
@@ -472,7 +467,6 @@
 6820 S%=A%:F%=2:GOSUB 9200:POKE T%,0: REM Clear monster Y
 6830 S%=A%:F%=3:GOSUB 9200:POKE T%,0: REM Clear monster type
 6832 GOSUB 9300: REM Award experience for the monster
-6836 GOSUB 3400: REM Update experience display
 6840 W%=1: REM Mark success
 6850 RETURN
 6860 NEXT A%: REM Next monster
@@ -481,9 +475,7 @@
 7000 REM === MONSTERS ATTACK PLAYER IF ADJACENT ===
 7005 REM Checks all monsters within 1 tile of player (Manhattan distance)
 7010 FOR A%=1 TO 3: REM For each monster
-7020 S%=A%:F%=1:GOSUB 9200:L=PEEK(T%): REM Get monster X
-7030 S%=A%:F%=2:GOSUB 9200:O=PEEK(T%): REM Get monster Y
-7040 S%=A%:F%=3:GOSUB 9200:N=PEEK(T%): REM Get monster type
+7020 L=L%(A%):O=O%(A%):N=N%(A%): REM Use monster state from movement
 7050 G=ABS(C%-L)+ABS(M%-O): REM Manhattan distance to monster
 7060 IF G<>1 THEN 7100: REM Only attack if adjacent (distance = 1)
 7065 REM === Adjacent monster attacks ===
@@ -493,10 +485,8 @@
 7084 IF I%=79 THEN D%=INT(D%*80/100): REM 'O': -20%
 7086 IF I%=48 THEN D%=INT(D%*50/100): REM '0': -50%
 7090 H=H-D%: REM Deal damage to player health
-7092 IF D%>0 THEN S$="AJ"
-7095 IF H<1 THEN GOSUB 3400: REM End immediately after a lethal hit
+7092 IF D%>0 THEN S$="AJ":GOSUB 3410
 7100 NEXT A%: REM Next monster
-7110 GOSUB 3400: REM Update status display
 7120 RETURN
 
 7200 REM === PICK UP ITEM UNDER PLAYER ===
@@ -553,26 +543,28 @@
 
 7600 REM === PICK UP GOLD ===
 7605 REM Gold (.) gives 1 gold pieces
-7610 IF Z<99 THEN Z=Z+1: REM Add to player's total gold
-7630 GOSUB 3400: REM Update status display
+7610 IF Z<99 THEN Z=Z+1:GOSUB 3500: REM Add and display gold
 7640 B%=32: REM Clear gold from ground
 7650 RETURN
 
 7700 REM === USE INVENTORY ITEM ===
 7710 S%=ASC(K$)-48:GOSUB 9100:A%=PEEK(T%):W%=0
 7720 IF (A%<>111) AND (A%<>113) AND (A%<>42) AND (A%<>100) AND (A%<>73) THEN GOSUB 9000:RETURN
-7730 IF A%=111 THEN H=H+5: REM Bread
-7740 IF A%=113 THEN H=H+10: REM Steak
-7745 IF A%=42 THEN H=H+20: REM First aid
+7730 IF (A%=111) AND (H<99) THEN H=H+5:GOSUB 3410: REM Bread
+7740 IF (A%=113) AND (H<99) THEN H=H+10:GOSUB 3410: REM Steak
+7745 IF (A%=42) AND (H<99) THEN H=H+20:GOSUB 3410: REM First aid
 7750 POKE T%,32: REM Consume item
 7760 PRINT CUR(6+S%,35)CHR$(135)" ";:PRINT CUR(6+S%,38)CHR$(151)"j";
 7762 IF A%=100 THEN GOSUB 7800: REM Potion
 7764 IF A%=73 THEN GOSUB 8500: REM Scroll
-7770 W%=1:GOSUB 3400:GOSUB 9000:RETURN
+7770 W%=1:GOSUB 9000:RETURN
 
 7800 REM === USE POTION ===
-7810 IF RND(1)<0.2 THEN H=99:RETURN
-7820 X=X+5:RETURN
+7810 IF RND(1)>=0.2 THEN 7820
+7812 IF H<99 THEN H=99:GOSUB 3410
+7814 RETURN
+7820 IF X<99 THEN X=X+5:GOSUB 3450
+7825 RETURN
 
 7900 REM === PLAYER DIES ===
 7905 REM Game over - player health reached 0
@@ -583,7 +575,7 @@
 7950 REM === PLAYER WINS ===
 7955 REM Reached level 10 and descended past it
 7960 PRINT CHR$(12)
-7961 PRINT "Du klarade dig! Du har ";
+7961 PRINT "Du klarade dig! Du fick ";
 7962 IF Z>=10 THEN PRINT CHR$(48+INT(Z/10));
 7963 PRINT CHR$(48+Z-10*INT(Z/10));" guldmynt och"
 7964 IF X>=10 THEN PRINT CHR$(48+INT(X/10));
@@ -639,7 +631,7 @@
 8625 S%=A%:F%=3:GOSUB 9200:POKE T%,0
 8626 GOSUB 9300
 8640 NEXT A%
-8650 X%=C%:Y%=M%:H=H-5-INT(RND(1)*6):S$="AJ":RETURN
+8650 X%=C%:Y%=M%:H=H-5-INT(RND(1)*6):S$="AJ":GOSUB 3410:RETURN
 
 8700 REM === SCROLL TELEPORTS PLAYER ===
 8705 GOSUB 9400:C%=X%:M%=Y%:L=0:D%=1+INT(RND(1)*N%)
@@ -661,6 +653,7 @@
 
 8800 REM === DISPLAY ITEM UNDER PLAYER ===
 8810 N$=""
+8815 IF B%=32 THEN 8895
 8820 IF B%=111 THEN N$="BR\D"
 8830 IF B%=113 THEN N$="STEK"
 8840 IF B%=42 THEN N$="PL]STER"
@@ -701,13 +694,19 @@
 
 9300 REM === HANDLE MONSTER DEATH ===
 9305 S$="HAHA"
-9310 IF (N=115) OR (N=125) OR (N=109) OR (N=36) THEN X=X+1: REM s, }, m, $
-9320 IF (N=83) OR (N=91) OR (N=77) THEN X=X+5: REM S, [, M
+9307 IF X>=99 THEN RETURN
+9310 IF (N=115) OR (N=125) OR (N=109) OR (N=36) THEN X=X+1:GOSUB 3450:RETURN
+9320 IF (N=83) OR (N=91) OR (N=77) THEN X=X+5:GOSUB 3450
 9330 RETURN
 
 9400 REM === FIND PLAYER'S ROOM ===
+9402 IF H%(1)=0 THEN 9410
+9404 IF (X%>H%(2)) AND (X%<H%(3)) AND (Y%>H%(4)) AND (Y%<H%(5)) THEN R%=H%(1):RETURN
 9410 R%=0
 9420 FOR A%=1 TO N%
 9430 IF (X%>P%(A%)) AND (X%<P%(A%)+U%(A%)-1) AND (Y%>Q%(A%)) AND (Y%<Q%(A%)+V%(A%)-1) THEN R%=A%
 9440 NEXT A%
-9450 RETURN
+9450 H%(1)=R%:IF R%=0 THEN RETURN
+9460 H%(2)=P%(R%):H%(3)=P%(R%)+U%(R%)-1
+9470 H%(4)=Q%(R%):H%(5)=Q%(R%)+V%(R%)-1
+9480 RETURN
