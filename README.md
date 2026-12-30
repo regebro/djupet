@@ -4,29 +4,28 @@ Djupet är ett spel av Rogue-typ, dvs du går igenom nivåer av rum som har sake
 du kan plocka upp och monster du måste ta död på. Du har bara ett liv, och kan
 inte spara spelet. Det är på liv och död.
 
-För att spara minne på ABC80 kan en version utan kommentarer skapas med
-`python3 strip_comments.py djupet.bas > /tmp/djupet.bas`. Använd den genererade
-filen vid överföring till disken; originalfilen ändras inte. Tomma `REM`-rader
-behålls där de behövs som mål för programmets hopp och subrutiner.
-
 Du kontrollerar en person, som visas som ett Å (för det har ett huvud).
-
-Personen kan ta skada, vara hungrig.
 
 # Styrning
 
 Hjälpen visas medan första nivån skapas. Tryck valfri tangent för att stänga den.
 
-* E/X/S/D: gå upp/ned/vänster/höger. Gå mot ett monster för att attackera.
+* W/S/A/D: gå upp/ned/vänster/höger. Gå mot ett monster för att attackera.
 * P: plocka upp saken du står på.
 * 1–8: använd föremålet på motsvarande inventarieplats.
 * Enter: gå ned när du står på trappan E. Efter nivå 10 vinner du.
 
 Föremål, guld och trappor du står på visas i statuspanelen.
-Vid strid visas `HA!` när du dödar ett monster och `AJ!` när du förlorar
-hälsa. Om båda händer samtidigt visas `AJ!`.
 
 Vapen och sköldar utrustas vid upphämtning och ersätter tidigare utrustning.
+
+# Strid
+
+Du slåss mot monster genom att gå mot dom med W/A/S/D. Du kommer antingen förlora
+hälsa eller döda monstret.
+
+Vid strid visas `HAHA` när du dödar ett monster och `AJ` när du förlorar hälsa.
+
 Mat och första hjälpen återställer hälsa. Drycker och skriftrullar har
 slumpmässiga effekter. Guld ger poäng.
 
@@ -75,7 +74,7 @@ avrundat nedåt.
 # Drycker
 
 1. Heligt vatten                Tar bort alla skador
-2. Odens kraft                  5 XP
+2. Odens kraft                  +5 XP
 
 
 # Skriftrullar

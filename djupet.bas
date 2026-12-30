@@ -300,9 +300,9 @@
 5120 C%=X%:M%=Y%: REM Initialize new position
 5130 IF (K$="P") OR (K$="p") THEN GOSUB 7200:GOTO 5330: REM P = Pick up item
 5140 W%=0: REM W% flags successful monster attack on player
-5150 IF (K$="E") OR (K$="e") THEN M%=Y%-1: REM E = Move up
-5160 IF (K$="X") OR (K$="x") THEN M%=Y%+1: REM X = Move down
-5170 IF (K$="S") OR (K$="s") THEN C%=X%-1: REM S = Move left
+5150 IF (K$="W") OR (K$="w") THEN M%=Y%-1: REM W = Move up
+5160 IF (K$="S") OR (K$="s") THEN M%=Y%+1: REM S = Move down
+5170 IF (K$="A") OR (K$="a") THEN C%=X%-1: REM A = Move left
 5180 IF (K$="D") OR (K$="d") THEN C%=X%+1: REM D = Move right
 5190 IF (C%=X%) AND (M%=Y%) THEN 5060: REM No movement input, wait again
 5195 REM === Validate movement bounds ===
@@ -587,7 +587,7 @@
 8020 PRINT "Djupet"
 8030 PRINT
 8040 PRINT "G} eller attackera med:"
-8050 PRINT "E Upp  X Ner  S V{nster  D H|ger"
+8050 PRINT "W Upp  S Ner  A V{nster  D H|ger"
 8060 PRINT "1-8 Anv{nd sak i inventariet"
 8070 PRINT
 8090 PRINT "Saker (Plocka med P):  Monster:"
